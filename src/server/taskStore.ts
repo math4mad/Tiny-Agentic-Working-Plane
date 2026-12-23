@@ -18,7 +18,7 @@ import { addDays, todayIso } from '@/domain/date'
  *
  * 这一层刻意保持“服务端”语义：异步、以整体集合为单位读写、数据落地到
  * localStorage。后续接入真实后端或 MCP 时，只需替换这一层的实现，
- * React Query 与界面层无需改动。
+ * todoSaga 与界面层无需改动。
  */
 
 const STORAGE_KEY = 'working-plane.tasks.v1'
@@ -98,7 +98,7 @@ function seedTasks(): Task[] {
       crypto.randomUUID(),
       {
         title: '设计服务端状态边界',
-        notes: 'React Query 负责任务数据，Redux 只保留界面状态。',
+        notes: '任务实体由 Redux 管理，Saga 负责落盘。',
         bucket: 'anytime',
         dueDate: addDays(today, 2),
       },

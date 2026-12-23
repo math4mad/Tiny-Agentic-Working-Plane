@@ -360,6 +360,16 @@ export const hasDesktopBackend: boolean
 export function callBackend<T>(method: string, params?: unknown): Promise<T | null>
 ```
 
+MCP 状态 API（`src/api/mcp.ts`）：
+
+```ts
+/** 当前环境是否提供 MCP 状态（仅 TinyJS 桌面端为 true）。 */
+export const canReadMcpStatus: boolean
+
+/** 读取 `mcp:status`；浏览器预览返回 null。 */
+export function fetchMcpStatus(): Promise<McpStatus | null>
+```
+
 `callBackend` 在桌面端调用 `window.tiny.api.call`，普通浏览器返回 `null` 并回退到 `src/server/taskStore.ts` 的 localStorage 实现（存储键 `working-plane.tasks.v1`，模拟 120ms 延迟，首次启动写入 4 条示例任务）。
 
 ## 6. 组件 Props 类型（`src/components`）
@@ -389,6 +399,9 @@ export interface TaskDetailProps {
   task: Task
   onClose: () => void
 }
+
+/** 侧栏 Agent/MCP 连接状态面板（无 props）。 */
+export function AgentStatus(): JSX.Element
 ```
 
 ## 7. 桌面后端类型（`backend/`）

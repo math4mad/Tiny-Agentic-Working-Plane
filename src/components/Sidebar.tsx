@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router'
 import { CalendarDays, CheckCircle2, Inbox, Layers, Star, Archive } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { AgentStatus } from '@/components/AgentStatus'
 import { ThemeMenu } from '@/components/ThemeMenu'
 import { todayIso } from '@/domain/date'
 import { VIEW_IDS, VIEW_META, viewCounts, type ViewId } from '@/domain/views'
@@ -61,6 +62,8 @@ export function Sidebar() {
           ))}
         </nav>
       </ScrollArea>
+
+      <AgentStatus />
 
       <div className="border-t border-sidebar-border p-2">
         <ThemeMenu />

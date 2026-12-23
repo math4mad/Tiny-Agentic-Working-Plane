@@ -3,8 +3,8 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 /**
  * 界面内部状态（Redux）。
  *
- * 只放「跨组件共享、但不来自服务端」的状态：主题偏好与字号偏好。
- * 任务数据属于服务端状态，由 React Query 管理，绝不进入这里。
+ * 只放跨组件共享的界面偏好：主题与字号。
+ * 任务实体在 `todoSlice`，这里不保存任何任务数据。
  */
 
 /** 主题偏好：跟随系统，或强制亮色 / 暗色。 */

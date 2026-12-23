@@ -155,3 +155,6 @@ export const todoSlice = createSlice({
 
 export const todoActions = todoSlice.actions
 export const todoReducer = todoSlice.reducer
+
+/** 切片可处理的全部动作（由 createSlice 生成）。 */
+export type TodoAction = ReturnType<(typeof todoActions)[keyof typeof todoActions]>
