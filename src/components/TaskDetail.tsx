@@ -18,10 +18,19 @@ import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
-import type { Task, TaskBucket, TaskPatch } from '@/domain/task'
+import type {
+  Task,
+  TaskBucket,
+  TaskPatch,
+  TaskPriority,
+  TaskStatus,
+} from '@/domain/task'
+import { TASK_PRIORITIES } from '@/domain/task'
 import { VIEW_META } from '@/domain/views'
-import { useAppDispatch } from '@/store/hooks'
+import { PRIORITY_META, STATUS_META } from '@/lib/taskMeta'
+import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { todoActions } from '@/store/todoSlice'
+import { selectProjects } from '@/store/workspaceSelectors'
 /** 任务详情面板属性。 */
 export interface TaskDetailProps {
   task: Task
@@ -41,7 +50,9 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
   const [notes, setNotes] = useState(task.notes)
   const [error, setError] = useState<string | null>(null)
   const dispatch = useAppDispatch()
+  const projects = useAppSelector(selectProjects)
   const completed = task.status === 'completed'
+  const project = projects.find((candidate) => candidate.id === task.projectId) ?? null
 
   const update = (patch: TaskPatch): void => {
     dispatch(todoActions.updateRequested({ id: task.id, patch }))
@@ -139,6 +150,90 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
                   {BUCKETS.map((bucket) => (
                     <DropdownMenuRadioItem key={bucket} value={bucket}>
                       {VIEW_META[bucket].label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <div className="flex flex-col gap-2 px-2">
+            <span className="text-xs font-medium text-muted-foreground">状态</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="w-full justify-between font-normal">
+                  <span className="flex items-center gap-2">
+                    <span className={`size-1.5 rounded-full ${STATUS_META[task.status].dotClass}`} />
+                    {STATUS_META[task.status].label}
+                  </span>
+                  <ChevronDown className="size-4 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-44">
+                <DropdownMenuLabel>看板列</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={task.status}
+                  onValueChange={(value) => update({ status: value as TaskStatus })}
+                >
+                  {(['open', 'in_progress', 'completed'] as TaskStatus[]).map((status) => (
+                    <DropdownMenuRadioItem key={status} value={status}>
+                      {STATUS_META[status].label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <div className="flex flex-col gap-2 px-2">
+            <span className="text-xs font-medium text-muted-foreground">优先级</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="w-full justify-between font-normal">
+                  <span className="flex items-center gap-2">
+                    <span className={`size-1.5 rounded-full ${PRIORITY_META[task.priority].dotClass}`} />
+                    {PRIORITY_META[task.priority].label}
+                  </span>
+                  <ChevronDown className="size-4 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-44">
+                <DropdownMenuLabel>优先级</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={task.priority}
+                  onValueChange={(value) => update({ priority: value as TaskPriority })}
+                >
+                  {TASK_PRIORITIES.map((priority) => (
+                    <DropdownMenuRadioItem key={priority} value={priority}>
+                      {PRIORITY_META[priority].label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <div className="flex flex-col gap-2 px-2">
+            <span className="text-xs font-medium text-muted-foreground">所属项目</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="w-full justify-between font-normal">
+                  <span className="truncate">{project?.name ?? '无项目'}</span>
+                  <ChevronDown className="size-4 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-52">
+                <DropdownMenuLabel>移动到项目</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={task.projectId ?? 'none'}
+                  onValueChange={(value) =>
+                    update({ projectId: value === 'none' ? null : value })
+                  }
+                >
+                  <DropdownMenuRadioItem value="none">无项目</DropdownMenuRadioItem>
+                  {projects.map((candidate) => (
+                    <DropdownMenuRadioItem key={candidate.id} value={candidate.id}>
+                      {candidate.name}
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>

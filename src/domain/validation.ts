@@ -4,10 +4,10 @@ import * as NEA from 'fp-ts/NonEmptyArray'
 import * as O from 'fp-ts/Option'
 import { pipe } from 'fp-ts/function'
 import { isIsoDate, type IsoDate } from './date'
-import type { TaskBucket, TaskDraft } from './task'
+import { TASK_PRIORITIES, type TaskBucket, type TaskDraft, type TaskPriority } from './task'
 
 /** 可能校验失败的字段名。 */
-export type TaskField = 'title' | 'notes' | 'dueDate' | 'tags'
+export type TaskField = 'title' | 'notes' | 'dueDate' | 'tags' | 'priority' | 'projectId'
 
 /** 单条校验错误：字段 + 可读提示，直接用于表单展示。 */
 export interface ValidationError {
@@ -20,6 +20,8 @@ export interface NormalizedTaskDraft {
   title: string
   notes: string
   bucket: TaskBucket
+  priority: TaskPriority
+  projectId: string | null
   dueDate: IsoDate | null
   tags: string[]
 }
@@ -49,12 +51,22 @@ export function validateTaskDraft(
   const title = draft.title.trim()
   const tags = draft.tags ?? []
   const dueDate = draft.dueDate ?? null
+  const priority = draft.priority ?? 'medium'
+  const projectId = draft.projectId ?? null
   const errors: ValidationError[] = []
 
   if (title.length === 0) {
     errors.push({ field: 'title', message: '任务标题不能为空' })
   } else if (title.length > 140) {
     errors.push({ field: 'title', message: '标题不能超过 140 个字符' })
+  }
+
+  if (!(TASK_PRIORITIES as readonly string[]).includes(priority)) {
+    errors.push({ field: 'priority', message: '优先级不合法' })
+  }
+
+  if (projectId !== null && projectId.trim().length === 0) {
+    errors.push({ field: 'projectId', message: '所属项目不合法' })
   }
 
   if (dueDate !== null && !isIsoDate(dueDate)) {
@@ -71,6 +83,8 @@ export function validateTaskDraft(
     title,
     notes: draft.notes?.trim() ?? '',
     bucket: draft.bucket ?? 'inbox',
+    priority,
+    projectId,
     dueDate,
     tags,
   }

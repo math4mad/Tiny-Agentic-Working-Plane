@@ -7,17 +7,24 @@ import { compareIso, todayIso, type IsoDate } from './date'
 /** 任务标识（服务端/本地生成的 UUID）。 */
 export type TaskId = string
 
-/** 任务生命周期状态：进行中或已完成（完成后进入日志 / Logbook）。 */
-export type TaskStatus = 'open' | 'completed'
+/** 任务生命周期状态：待办、进行中或已完成（完成后进入日志 / Logbook）。 */
+export type TaskStatus = 'open' | 'in_progress' | 'completed'
 
 /** 任务的归属清单，对应 Things 的收件箱 / 今天 / 随时 / 某天。 */
 export type TaskBucket = 'inbox' | 'today' | 'anytime' | 'someday'
+
+/** 任务优先级，用于项目看板与列表的视觉强调。 */
+export const TASK_PRIORITIES = ['high', 'medium', 'low'] as const
+
+/** 优先级取值。 */
+export type TaskPriority = (typeof TASK_PRIORITIES)[number]
 
 /**
  * 任务（Task Card 的最小实现）。
  *
  * 设计要点：`bucket` 表达“用户把它放在哪里”，`dueDate` 表达“什么时候到期”，
  * 两者分开后，视图归类（见 `views.ts`）就是纯函数，便于后续接入 Agent 工作流。
+ * `projectId` 把任务挂到项目主页与看板，`priority` 用于排序与视觉强调。
  */
 export interface Task {
   id: TaskId
@@ -25,6 +32,8 @@ export interface Task {
   notes: string
   bucket: TaskBucket
   status: TaskStatus
+  priority: TaskPriority
+  projectId: string | null
   dueDate: IsoDate | null
   tags: string[]
   createdAt: string
@@ -36,6 +45,8 @@ export interface TaskDraft {
   title: string
   notes?: string
   bucket?: TaskBucket
+  priority?: TaskPriority
+  projectId?: string | null
   dueDate?: IsoDate | null
   tags?: string[]
 }
@@ -46,6 +57,8 @@ export interface TaskPatch {
   notes?: string
   bucket?: TaskBucket
   status?: TaskStatus
+  priority?: TaskPriority
+  projectId?: string | null
   dueDate?: IsoDate | null
   tags?: string[]
 }
@@ -58,6 +71,8 @@ export function makeTask(id: TaskId, draft: TaskDraft, now: Date = new Date()): 
     notes: draft.notes?.trim() ?? '',
     bucket: draft.bucket ?? 'inbox',
     status: 'open',
+    priority: draft.priority ?? 'medium',
+    projectId: draft.projectId ?? null,
     dueDate: draft.dueDate ?? null,
     tags: draft.tags ?? [],
     createdAt: now.toISOString(),
@@ -83,15 +98,22 @@ export function applyTaskPatch(task: Task, patch: TaskPatch, now: Date = new Dat
 /** 把任意比较结果收敛为 fp-ts 的 Ordering（-1 / 0 / 1）。 */
 const toOrdering = (value: number): -1 | 0 | 1 => (value < 0 ? -1 : value > 0 ? 1 : 0)
 
-/** 任务的展示排序：未完成优先，其次按到期日升序（无日期靠后），最后按创建时间降序。 */
+/** 任务的展示排序：未完成优先（进行中在前），其次按到期日升序（无日期靠后），最后按创建时间降序。 */
 export const taskOrd: Ord.Ord<Task> = {
   equals: (a, b) => compareTaskOrder(a, b) === 0,
   compare: (a, b) => toOrdering(compareTaskOrder(a, b)),
 }
 
+/** 状态的排序权重：进行中 → 待办 → 已完成。 */
+const STATUS_RANK: Record<TaskStatus, number> = {
+  in_progress: 0,
+  open: 1,
+  completed: 2,
+}
+
 /** 任务排序的核心比较函数。 */
 function compareTaskOrder(a: Task, b: Task): number {
-  if (a.status !== b.status) return a.status === 'open' ? -1 : 1
+  if (a.status !== b.status) return STATUS_RANK[a.status] - STATUS_RANK[b.status]
 
   if (a.status === 'completed') {
     return (b.completedAt ?? '').localeCompare(a.completedAt ?? '')
@@ -111,7 +133,24 @@ export function sortTasks(tasks: readonly Task[]): Task[] {
   return pipe([...tasks], A.sort(taskOrd))
 }
 
-/** 该任务是否已到期且仍未完成（用于“今天”视图的逾期提示）。 */
+/**
+ * 兼容旧持久化数据：补齐 `priority` / `projectId`，非法优先级回退为 medium。
+ */
+export function normalizeTask(task: Task): Task {
+  return {
+    ...task,
+    priority: (TASK_PRIORITIES as readonly string[]).includes(task.priority)
+      ? task.priority
+      : 'medium',
+    projectId: typeof task.projectId === 'string' ? task.projectId : null,
+  }
+}
+
+/** 该任务是否已到期且尚未完成（用于“今天”视图的逾期提示）。 */
 export function isOverdue(task: Task, now: Date = new Date()): boolean {
-  return task.status === 'open' && task.dueDate !== null && compareIso(task.dueDate, todayIso(now)) < 0
+  return (
+    task.status !== 'completed' &&
+    task.dueDate !== null &&
+    compareIso(task.dueDate, todayIso(now)) < 0
+  )
 }

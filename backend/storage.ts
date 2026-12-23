@@ -2,6 +2,7 @@
 import * as E from 'fp-ts/Either'
 import { pipe } from 'fp-ts/function'
 import type { Task, TaskBucket, TaskStatus } from '../src/domain/task'
+import { normalizeTask } from '../src/domain/task'
 
 /**
  * 后端文件存储。
@@ -47,6 +48,10 @@ function isTask(value: unknown): value is Task {
     (candidate.completedAt === null || typeof candidate.completedAt === 'string') &&
     Array.isArray(candidate.tags) &&
     candidate.tags.every((tag) => typeof tag === 'string') &&
+    (candidate.priority === undefined || typeof candidate.priority === 'string') &&
+    (candidate.projectId === undefined ||
+      candidate.projectId === null ||
+      typeof candidate.projectId === 'string') &&
     isBucket(candidate.bucket) &&
     isStatus(candidate.status)
   )
@@ -59,7 +64,7 @@ function isBucket(value: unknown): value is TaskBucket {
 
 /** 合法任务状态。 */
 function isStatus(value: unknown): value is TaskStatus {
-  return value === 'open' || value === 'completed'
+  return value === 'open' || value === 'in_progress' || value === 'completed'
 }
 
 /** 解码 JSON 内容为任务数组。 */
@@ -73,7 +78,7 @@ function decodeTasks(text: string): E.Either<string, Task[]> {
       if (!Array.isArray(value)) return E.left('tasks.json 的根节点不是数组')
       const valid = value.filter(isTask)
       return valid.length === value.length
-        ? E.right(valid)
+        ? E.right(valid.map(normalizeTask))
         : E.left(`有 ${value.length - valid.length} 条任务数据无法识别`)
     }),
   )

@@ -5,7 +5,10 @@ import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { formatDueDate } from '@/domain/date'
 import { isOverdue, type Task } from '@/domain/task'
+import { PRIORITY_META } from '@/lib/taskMeta'
 import { cn } from '@/lib/utils'
+import { useAppSelector } from '@/store/hooks'
+import { selectProjects } from '@/store/workspaceSelectors'
 
 /** 任务行属性。 */
 export interface TaskRowProps {
@@ -19,6 +22,11 @@ export interface TaskRowProps {
 export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
   const completed = task.status === 'completed'
   const overdue = isOverdue(task, new Date())
+  const projects = useAppSelector(selectProjects)
+  const project = task.projectId
+    ? (projects.find((candidate) => candidate.id === task.projectId) ?? null)
+    : null
+  const priority = PRIORITY_META[task.priority]
 
   return (
     <div
@@ -70,6 +78,22 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
         {task.notes.length > 0 && (
           <p className="mt-0.5 truncate text-sm text-muted-foreground">{task.notes}</p>
         )}
+
+        <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+          <span className={cn('size-1.5 shrink-0 rounded-full', priority.dotClass)} />
+          <span className={completed ? undefined : priority.textClass}>{priority.label}</span>
+          {project !== null && (
+            <>
+              <span className="text-border">·</span>
+              <span className="truncate">{project.name}</span>
+            </>
+          )}
+          {task.status === 'in_progress' && (
+            <Badge variant="outline" className="h-4 px-1.5 text-[10px] text-sky-600">
+              进行中
+            </Badge>
+          )}
+        </div>
 
         {task.tags.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1">

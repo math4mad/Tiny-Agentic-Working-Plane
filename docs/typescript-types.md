@@ -51,19 +51,25 @@ export function formatDueDate(iso: IsoDate, now?: Date): string
 /** 任务标识（服务端/本地生成的 UUID）。 */
 export type TaskId = string
 
-/** 生命周期状态：进行中或已完成。 */
-export type TaskStatus = 'open' | 'completed'
+/** 生命周期状态：待办、进行中或已完成。 */
+export type TaskStatus = 'open' | 'in_progress' | 'completed'
 
 /** 归属清单：收件箱 / 今天 / 随时 / 某天。 */
 export type TaskBucket = 'inbox' | 'today' | 'anytime' | 'someday'
 
-/** 任务（Task Card 的最小实现）。 */
+/** 任务优先级。 */
+export const TASK_PRIORITIES = ['high', 'medium', 'low'] as const
+export type TaskPriority = (typeof TASK_PRIORITIES)[number]
+
+/** 任务卡（Task Card）。 */
 export interface Task {
   id: TaskId
   title: string
   notes: string
   bucket: TaskBucket
   status: TaskStatus
+  priority: TaskPriority
+  projectId: string | null
   dueDate: IsoDate | null
   tags: string[]
   createdAt: string        // ISO datetime
@@ -75,6 +81,8 @@ export interface TaskDraft {
   title: string
   notes?: string
   bucket?: TaskBucket
+  priority?: TaskPriority
+  projectId?: string | null
   dueDate?: IsoDate | null
   tags?: string[]
 }
@@ -85,6 +93,8 @@ export interface TaskPatch {
   notes?: string
   bucket?: TaskBucket
   status?: TaskStatus
+  priority?: TaskPriority
+  projectId?: string | null
   dueDate?: IsoDate | null
   tags?: string[]
 }
@@ -92,12 +102,13 @@ export interface TaskPatch {
 
 约束与不变量：
 
-- `makeTask` 是唯一创建完整 `Task` 的工厂：`status` 初始为 `'open'`，`bucket` 默认 `'inbox'`，`notes` 默认 `''`，`dueDate` 默认 `null`，`completedAt` 默认 `null`，`createdAt` 为当前时间 `toISOString()`。
+- `makeTask` 是唯一创建完整 `Task` 的工厂：`status` 初始为 `'open'`，`priority` 默认 `'medium'`，`projectId` 默认 `null`，`bucket` 默认 `'inbox'`，`notes` 默认 `''`，`dueDate` 默认 `null`，`completedAt` 默认 `null`，`createdAt` 为当前时间 `toISOString()`。
+- `normalizeTask` 兼容旧持久化数据：缺失或非法 `priority` 回退为 `medium`，缺失 `projectId` 回退为 `null`。
 - `applyTaskPatch` 会丢弃 `undefined` 字段；仅当 `status` 发生变化时同步 `completedAt`：
   - 变为 `completed` → `completedAt = now.toISOString()`
-  - 变为 `open` → `completedAt = null`
-- `sortTasks` 顺序：未完成优先 → 未完成按到期日升序（`null` 靠后）→ 同到期日按 `createdAt` 降序；已完成按 `completedAt` 降序。
-- `isOverdue(task, now?)`：`status === 'open' && dueDate !== null && dueDate < today`。
+  - 变为 `open` / `in_progress` → `completedAt = null`
+- `sortTasks` 顺序：进行中 → 待办 → 已完成；未完成按到期日升序（`null` 靠后）→ 同到期日按 `createdAt` 降序；已完成按 `completedAt` 降序。
+- `isOverdue(task, now?)`：`status !== 'completed' && dueDate !== null && dueDate < today`。
 
 ### 2.3 视图（`domain/views.ts`）
 
@@ -203,6 +214,53 @@ export function parseQuickAdd(input: string, now?: Date): QuickAddResult
 
 从「标题 + 尾部日期」中拆出日期；尾部日期不可识别时整段作为标题。
 
+### 2.6 工作区（`domain/workspace.ts`）
+
+```ts
+/** Area 标识。 */
+export type AreaId = string
+
+/** 项目标识。 */
+export type ProjectId = string
+
+/** 项目分组：聚合同类项目。 */
+export interface Area {
+  id: AreaId
+  name: string
+  createdAt: string
+}
+
+/** 项目：任务卡的归属容器，拥有主页与看板。 */
+export interface Project {
+  id: ProjectId
+  name: string
+  areaId: AreaId | null
+  description: string
+  createdAt: string
+}
+
+/** 工作区状态。 */
+export interface WorkspaceState {
+  areas: Area[]
+  projects: Project[]
+}
+
+/** 项目主页摘要指标。 */
+export interface ProjectSummary {
+  total: number
+  todo: number
+  inProgress: number
+  done: number
+  overdue: number
+  highPriority: number
+  tags: Array<{ tag: string; count: number }>
+}
+
+export function tasksForProject(tasks: readonly Task[], projectId: ProjectId): Task[]
+export function groupTasksByStatus(tasks: readonly Task[]): Record<TaskStatus, Task[]>
+export function summarizeProject(tasks: readonly Task[], now?: Date): ProjectSummary
+```
+
 ## 3. 共享 API 契约（`src/shared/taskApi.ts`）
 
 ```ts
@@ -292,12 +350,13 @@ export interface TodoState {
   sync: TodoSyncState
 }
 
+/** 全局根状态还包含 `workspace`（Area/Project，本地持久化）。 */
 export type RootState = ReturnType<typeof store.getState>
 export type AppDispatch = typeof store.dispatch
 export type AppStore = typeof store
 ```
 
-边界约定：任务实体与界面偏好都在 Redux 中；`src/api/tasks.ts` 只由 `todoSaga` 调用，组件不直接访问网络层。
+边界约定：任务实体与界面偏好都在 Redux 中；Area/Project 由 `workspaceSlice` 管理并写入 `working-plane.workspace.v1`；`src/api/tasks.ts` 只由 `todoSaga` 调用，组件不直接访问网络层。
 界面持久化键仍为 `working-plane.theme`、`working-plane.text-scale`。
 
 ### 4.2 Redux 动作与选择器（`src/store`）
@@ -320,6 +379,12 @@ todoActions.errorCleared()
 // 选择器（selectAllTasks 使用 reselect 缓存）
 selectAllTasks(state: RootState): Task[]
 selectSync(state: RootState): TodoSyncState
+
+// 工作区（workspaceSlice）
+workspaceActions.areaAdded({ id, name })
+workspaceActions.projectAdded({ id, name, areaId, description })
+selectAreas(state: RootState): Area[]
+selectProjects(state: RootState): Project[]
 ```
 
 Saga 约定：`loadRequested` 使用 `takeLatest` 合并 StrictMode 重复请求；
@@ -337,7 +402,8 @@ export interface ViewSearch {
 路由约定：
 
 - `/` → 重定向到 `/$view`（`view = today`）。
-- `/$view` → 主视图页；`?task=<id>` 表示右侧详情面板打开的任务。
+- `/$view` → 智能视图；`?task=<id>` 表示右侧详情面板打开的任务。
+- `/projects/$projectId` → 项目主页（摘要指标 + 看板），同样支持 `?task=<id>`。
 - 未知视图回落到 `inbox`。
 
 ## 5. 页面桥接与本地模拟（`src/types`、`src/lib`、`src/server`）
@@ -376,7 +442,7 @@ export function fetchMcpStatus(): Promise<McpStatus | null>
 
 ```ts
 /** 快速添加组件属性。 */
-export function QuickAdd({ view }: { view: ViewId }): JSX.Element
+export function QuickAdd(props: { view?: ViewId; projectId?: string | null }): JSX.Element
 
 /** 任务行属性。 */
 export interface TaskRowProps {

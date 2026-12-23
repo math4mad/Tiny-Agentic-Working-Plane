@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router'
 import { RootLayout } from '@/components/RootLayout'
+import { ProjectPage } from '@/routes/ProjectPage'
 import { ViewPage } from '@/routes/ViewPage'
 import { isViewId } from '@/domain/views'
 
@@ -7,8 +8,8 @@ import { isViewId } from '@/domain/views'
  * 路由表（code-based TanStack Router）。
  *
  * - `/` 重定向到「今天」；
- * - `/$view` 是唯一的主视图路由，`?task=<id>` 表示详情面板打开的任务，
- *   这样刷新、前进后退与分享链接都能还原界面状态；
+ * - `/$view` 是智能视图，`?task=<id>` 表示详情面板打开的任务；
+ * - `/projects/$projectId` 是项目主页，同样支持 `?task=<id>`；
  * - 未知视图统一回落到收件箱。
  */
 
@@ -43,7 +44,16 @@ const viewRoute = createRoute({
   component: ViewPage,
 })
 
-const routeTree = rootRoute.addChildren([indexRoute, viewRoute])
+const projectRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/projects/$projectId',
+  validateSearch: (search: Record<string, unknown>): ViewSearch => ({
+    task: typeof search.task === 'string' ? search.task : undefined,
+  }),
+  component: ProjectPage,
+})
+
+const routeTree = rootRoute.addChildren([indexRoute, viewRoute, projectRoute])
 
 /** 全局唯一的路由实例，`main.tsx` 与组件内的 navigate 共用。 */
 export const router = createRouter({

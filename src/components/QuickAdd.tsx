@@ -15,7 +15,7 @@ import { useAppDispatch } from '@/store/hooks'
 import { todoActions } from '@/store/todoSlice'
 
 /** 各视图新建任务时的默认归属清单。 */
-function defaultBucket(view: ViewId): TaskBucket {
+function defaultBucket(view: ViewId | undefined): TaskBucket {
   switch (view) {
     case 'today':
       return 'today'
@@ -35,7 +35,13 @@ function defaultBucket(view: ViewId): TaskBucket {
  * 「计划」视图下若没写日期，默认安排到明天，避免新建后立刻消失。
  * 提交只 dispatch 请求，落盘与失败提示由 `todoSaga` 负责。
  */
-export function QuickAdd({ view }: { view: ViewId }) {
+export function QuickAdd({
+  view,
+  projectId = null,
+}: {
+  view?: ViewId
+  projectId?: string | null
+}) {
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const dispatch = useAppDispatch()
@@ -52,7 +58,12 @@ export function QuickAdd({ view }: { view: ViewId }) {
       return
     }
 
-    const validated = validateTaskDraft({ title, bucket: defaultBucket(view), dueDate })
+    const validated = validateTaskDraft({
+      title,
+      bucket: defaultBucket(view),
+      projectId,
+      dueDate,
+    })
     if (E.isLeft(validated)) {
       setError(validated.left[0].message)
       return

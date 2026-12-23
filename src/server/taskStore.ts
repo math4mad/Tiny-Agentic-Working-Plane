@@ -4,6 +4,7 @@ import { pipe } from 'fp-ts/function'
 import {
   applyTaskPatch,
   makeTask,
+  normalizeTask,
   type Task,
   type TaskId,
   type TaskPatch,
@@ -43,6 +44,10 @@ function isTask(value: unknown): value is Task {
     (candidate.completedAt === null || typeof candidate.completedAt === 'string') &&
     Array.isArray(candidate.tags) &&
     candidate.tags.every((tag) => typeof tag === 'string') &&
+    (candidate.priority === undefined || typeof candidate.priority === 'string') &&
+    (candidate.projectId === undefined ||
+      candidate.projectId === null ||
+      typeof candidate.projectId === 'string') &&
     isBucket(candidate.bucket) &&
     isStatus(candidate.status)
   )
@@ -55,7 +60,7 @@ function isBucket(value: unknown): value is TaskBucket {
 
 /** 判断是否为合法任务状态。 */
 function isStatus(value: unknown): value is TaskStatus {
-  return value === 'open' || value === 'completed'
+  return value === 'open' || value === 'in_progress' || value === 'completed'
 }
 
 /** 解码持久化数组；空值视为“尚未初始化”。 */
@@ -64,7 +69,7 @@ function decodeTasks(value: unknown): E.Either<string, Task[]> {
   if (!Array.isArray(value)) return E.left('任务数据不是数组')
   const valid = value.filter(isTask)
   return valid.length === value.length
-    ? E.right(valid)
+    ? E.right(valid.map(normalizeTask))
     : E.left(`有 ${value.length - valid.length} 条任务数据无法识别，已忽略`)
 }
 

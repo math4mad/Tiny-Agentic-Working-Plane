@@ -1,4 +1,11 @@
-import type { Task, TaskBucket, TaskDraft, TaskPatch, TaskStatus } from '../src/domain/task'
+import type {
+  Task,
+  TaskBucket,
+  TaskDraft,
+  TaskPatch,
+  TaskPriority,
+  TaskStatus,
+} from '../src/domain/task'
 import { VIEW_IDS, type ViewId } from '../src/domain/views'
 import { createTask, deleteTask, getTask, listTasks, updateTask } from './tasks'
 
@@ -58,6 +65,15 @@ const TASK_FIELDS: Record<string, Json> = {
     description: '到期日，格式 yyyy-mm-dd；null 表示不安排日期',
   },
   tags: { type: 'array', items: { type: 'string' }, description: '标签列表' },
+  priority: {
+    type: 'string',
+    enum: ['high', 'medium', 'low'],
+    description: '优先级：high / medium / low',
+  },
+  projectId: {
+    type: ['string', 'null'],
+    description: '所属项目 id；null 表示不归属项目',
+  },
 }
 
 /** 暴露给 Agent 的工具集合。 */
@@ -68,7 +84,11 @@ export const MCP_TOOLS: McpTool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        status: { type: 'string', enum: ['open', 'completed'], description: '任务状态' },
+        status: {
+          type: 'string',
+          enum: ['open', 'in_progress', 'completed'],
+          description: '任务状态',
+        },
         bucket: {
           type: 'string',
           enum: ['inbox', 'today', 'anytime', 'someday'],
@@ -116,8 +136,8 @@ export const MCP_TOOLS: McpTool[] = [
         title: { type: 'string', description: '新标题' },
         status: {
           type: 'string',
-          enum: ['open', 'completed'],
-          description: 'open = 未完成，completed = 已完成（进入日志）',
+          enum: ['open', 'in_progress', 'completed'],
+          description: 'open = 待办，in_progress = 进行中，completed = 已完成（进入日志）',
         },
         ...TASK_FIELDS,
       },
@@ -176,10 +196,13 @@ function draftFrom(args: Record<string, Json>): TaskDraft {
   const title = stringArg(args, 'title')
   if (title === undefined) throw new Error('缺少 title')
   const dueDate = args.dueDate
+  const projectId = args.projectId
   return {
     title,
     notes: stringArg(args, 'notes'),
     bucket: stringArg(args, 'bucket') as TaskBucket | undefined,
+    priority: stringArg(args, 'priority') as TaskPriority | undefined,
+    projectId: projectId === null || typeof projectId === 'string' ? projectId : undefined,
     dueDate: dueDate === null ? null : typeof dueDate === 'string' ? dueDate : undefined,
     tags: stringArrayArg(args, 'tags'),
   }
@@ -188,13 +211,16 @@ function draftFrom(args: Record<string, Json>): TaskDraft {
 /** 把工具参数装配为局部更新。 */
 function patchFrom(args: Record<string, Json>): TaskPatch {
   const dueDate = args.dueDate
+  const projectId = args.projectId
   const patch: TaskPatch = {
     title: stringArg(args, 'title'),
     notes: stringArg(args, 'notes'),
     bucket: stringArg(args, 'bucket') as TaskBucket | undefined,
     status: stringArg(args, 'status') as TaskStatus | undefined,
+    priority: stringArg(args, 'priority') as TaskPriority | undefined,
     tags: stringArrayArg(args, 'tags'),
   }
+  if (projectId === null || typeof projectId === 'string') patch.projectId = projectId
   if (dueDate === null || typeof dueDate === 'string') patch.dueDate = dueDate
   return patch
 }
