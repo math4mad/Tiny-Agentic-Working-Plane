@@ -2,7 +2,7 @@
  * 项目主页：摘要指标 + 看板。
  */
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { ArrowLeft, MoreHorizontal } from 'lucide-react'
+import { ArrowLeft, Link2, MoreHorizontal } from 'lucide-react'
 import { QuickAdd } from '@/components/QuickAdd'
 import { TaskDetail } from '@/components/TaskDetail'
 import { Badge } from '@/components/ui/badge'
@@ -18,11 +18,16 @@ import { formatDueDate } from '@/domain/date'
 import { isOverdue, type Task, type TaskStatus } from '@/domain/task'
 import { groupTasksByStatus, summarizeProject, tasksForProject } from '@/domain/workspace'
 import { PRIORITY_META, STATUS_META } from '@/lib/taskMeta'
+import { copyToClipboard, taskMarkdownLink } from '@/lib/taskLink'
 import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { todoActions } from '@/store/todoSlice'
 import { selectAllTasks } from '@/store/todoSelectors'
-import { selectAreaById, selectProjectById } from '@/store/workspaceSelectors'
+import {
+  selectAreaById,
+  selectProjectById,
+  selectWorkspaceId,
+} from '@/store/workspaceSelectors'
 
 /** 看板列定义。 */
 const COLUMNS: Array<{ status: TaskStatus; label: string }> = [
@@ -43,6 +48,7 @@ function KanbanCard({
 }) {
   const priority = PRIORITY_META[task.priority]
   const overdue = isOverdue(task)
+  const workspaceId = useAppSelector(selectWorkspaceId)
 
   return (
     <div
@@ -83,6 +89,14 @@ function KanbanCard({
                 {column.label}
               </DropdownMenuItem>
             ))}
+            <DropdownMenuItem
+              onSelect={() => {
+                void copyToClipboard(taskMarkdownLink(task, workspaceId))
+              }}
+            >
+              <Link2 className="mr-1.5 size-3.5" />
+              复制 Markdown 链接
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

@@ -13,6 +13,12 @@ const selectWorkspace = (state: WorkspaceRoot) => state.workspace
 /** 全部 Area。 */
 export const selectAreas = createSelector([selectWorkspace], (workspace) => workspace.areas)
 
+/** 当前工作区 id，用于 Task URI。 */
+export const selectWorkspaceId = createSelector(
+  [selectWorkspace],
+  (workspace) => workspace.workspaceId,
+)
+
 /** 全部项目。 */
 export const selectProjects = createSelector([selectWorkspace], (workspace) => workspace.projects)
 

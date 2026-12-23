@@ -2,7 +2,7 @@
  * 右侧任务详情面板：查看与编辑单个任务。
  */
 import { useState } from 'react'
-import { ChevronDown, Trash2, X } from 'lucide-react'
+import { Check, ChevronDown, Link2, Trash2, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -28,9 +28,10 @@ import type {
 import { TASK_PRIORITIES } from '@/domain/task'
 import { VIEW_META } from '@/domain/views'
 import { PRIORITY_META, STATUS_META } from '@/lib/taskMeta'
+import { copyToClipboard, taskMarkdownLink, taskUri } from '@/lib/taskLink'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { todoActions } from '@/store/todoSlice'
-import { selectProjects } from '@/store/workspaceSelectors'
+import { selectProjects, selectWorkspaceId } from '@/store/workspaceSelectors'
 /** 任务详情面板属性。 */
 export interface TaskDetailProps {
   task: Task
@@ -47,10 +48,12 @@ const BUCKETS: TaskBucket[] = ['inbox', 'today', 'anytime', 'someday']
  */
 export function TaskDetail({ task, onClose }: TaskDetailProps) {
   const [title, setTitle] = useState(task.title)
+  const [copied, setCopied] = useState<'uri' | 'markdown' | null>(null)
   const [notes, setNotes] = useState(task.notes)
   const [error, setError] = useState<string | null>(null)
   const dispatch = useAppDispatch()
   const projects = useAppSelector(selectProjects)
+  const workspaceId = useAppSelector(selectWorkspaceId)
   const completed = task.status === 'completed'
   const project = projects.find((candidate) => candidate.id === task.projectId) ?? null
 
@@ -239,6 +242,48 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
+          </div>
+
+          <div className="flex flex-col gap-2 px-2">
+            <span className="text-xs font-medium text-muted-foreground">任务链接</span>
+            <div className="flex items-center gap-1.5">
+              <code className="min-w-0 flex-1 truncate rounded-md border border-border bg-muted/40 px-2 py-1.5 text-[11px] text-muted-foreground">
+                {taskUri(workspaceId, task.id)}
+              </code>
+              <Button
+                variant="outline"
+                size="xs"
+                className="gap-1"
+                onClick={() => {
+                  void copyToClipboard(taskUri(workspaceId, task.id)).then((ok) => {
+                    if (!ok) return
+                    setCopied('uri')
+                    window.setTimeout(() => setCopied(null), 1500)
+                  })
+                }}
+              >
+                {copied === 'uri' ? <Check className="size-3" /> : <Link2 className="size-3" />}
+                复制
+              </Button>
+            </div>
+            <Button
+              variant="outline"
+              size="xs"
+              className="gap-1 self-start"
+              onClick={() => {
+                void copyToClipboard(taskMarkdownLink(task, workspaceId)).then((ok) => {
+                  if (!ok) return
+                  setCopied('markdown')
+                  window.setTimeout(() => setCopied(null), 1500)
+                })
+              }}
+            >
+              {copied === 'markdown' ? <Check className="size-3" /> : <Link2 className="size-3" />}
+              复制 Markdown 链接
+            </Button>
+            <p className="text-[11px] text-muted-foreground/80">
+              格式：[任务名](workingplane://workspace/…/task/…)
+            </p>
           </div>
 
           <div className="flex flex-col gap-2 px-2">

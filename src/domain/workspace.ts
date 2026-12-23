@@ -29,6 +29,8 @@ export interface Project {
 
 /** 工作区状态：Area 与 Project 的集合。 */
 export interface WorkspaceState {
+  /** 工作区标识，用于把 Task URI 限定到具体数据源。 */
+  workspaceId: string
   areas: Area[]
   projects: Project[]
 }

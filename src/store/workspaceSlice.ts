@@ -12,6 +12,7 @@ const STORAGE_KEY = 'working-plane.workspace.v1'
 
 /** 首次启动的示例工作区，保证项目主页有入口。 */
 const SEED_WORKSPACE: WorkspaceState = {
+  workspaceId: 'workspace-local',
   areas: [{ id: 'area-product', name: 'Product', createdAt: '2026-01-01T00:00:00.000Z' }],
   projects: [
     {
@@ -31,13 +32,21 @@ function isWorkspace(value: unknown): value is WorkspaceState {
   return Array.isArray(candidate.areas) && Array.isArray(candidate.projects)
 }
 
+/** 旧快照缺少 workspaceId 时补齐并立即落盘，保证 URI 稳定。 */
+function withWorkspaceId(state: WorkspaceState): WorkspaceState {
+  if (typeof state.workspaceId === 'string' && state.workspaceId.length > 0) return state
+  const next: WorkspaceState = { ...state, workspaceId: crypto.randomUUID() }
+  saveWorkspace(next)
+  return next
+}
+
 /** 读取本地工作区；缺失或损坏时回退到示例数据。 */
 function loadWorkspace(): WorkspaceState {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored === null) return SEED_WORKSPACE
     const parsed: unknown = JSON.parse(stored)
-    return isWorkspace(parsed) ? parsed : SEED_WORKSPACE
+    return isWorkspace(parsed) ? withWorkspaceId(parsed) : SEED_WORKSPACE
   } catch {
     return SEED_WORKSPACE
   }

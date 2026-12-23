@@ -3,12 +3,13 @@
  */
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
+import { CopyTaskLink } from '@/components/CopyTaskLink'
 import { formatDueDate } from '@/domain/date'
 import { isOverdue, type Task } from '@/domain/task'
 import { PRIORITY_META } from '@/lib/taskMeta'
 import { cn } from '@/lib/utils'
 import { useAppSelector } from '@/store/hooks'
-import { selectProjects } from '@/store/workspaceSelectors'
+import { selectProjects, selectWorkspaceId } from '@/store/workspaceSelectors'
 
 /** 任务行属性。 */
 export interface TaskRowProps {
@@ -23,6 +24,7 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
   const completed = task.status === 'completed'
   const overdue = isOverdue(task, new Date())
   const projects = useAppSelector(selectProjects)
+  const workspaceId = useAppSelector(selectWorkspaceId)
   const project = task.projectId
     ? (projects.find((candidate) => candidate.id === task.projectId) ?? null)
     : null
@@ -105,6 +107,12 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
           </div>
         )}
       </div>
+
+      <CopyTaskLink
+        task={task}
+        workspaceId={workspaceId}
+        className="mt-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+      />
     </div>
   )
 }

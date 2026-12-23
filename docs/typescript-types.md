@@ -241,6 +241,7 @@ export interface Project {
 
 /** 工作区状态。 */
 export interface WorkspaceState {
+  workspaceId: string  // 用于 Task URI 的数据源作用域
   areas: Area[]
   projects: Project[]
 }
@@ -260,6 +261,27 @@ export function tasksForProject(tasks: readonly Task[], projectId: ProjectId): T
 export function groupTasksByStatus(tasks: readonly Task[]): Record<TaskStatus, Task[]>
 export function summarizeProject(tasks: readonly Task[], now?: Date): ProjectSummary
 ```
+
+### 2.7 任务链接（`lib/taskLink.ts`）
+
+```ts
+/** 自定义协议名。 */
+export const TASK_URI_SCHEME = 'workingplane'
+
+/** 带工作区段的稳定 URI：workingplane://workspace/<workspaceId>/task/<id>。 */
+export function taskUri(workspaceId: string, id: string): string
+
+/** Markdown 链接：[标题](workingplane://workspace/<workspaceId>/task/<id>)。 */
+export function taskMarkdownLink(task: Task, workspaceId: string): string
+
+/** 解析新/旧格式；旧格式的 workspaceId 为 null。 */
+export function parseTaskUri(uri: string): { workspaceId: string | null; taskId: string } | null
+
+/** 复制文本；Clipboard API 不可用时回退到隐藏 textarea。 */
+export function copyToClipboard(text: string): Promise<boolean>
+```
+
+`CopyTaskLink` 组件（`components/CopyTaskLink.tsx`）需要传入 `workspaceId`，在任务行悬停时显示，复制 Markdown 链接并短暂切换为完成图标。
 
 ## 3. 共享 API 契约（`src/shared/taskApi.ts`）
 
