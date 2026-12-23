@@ -32,9 +32,9 @@ export function TaskList({ view, tasks, selectedTaskId, onSelect }: TaskListProp
 
   if (tasks.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-1 px-6 text-center">
-        <p className="text-sm text-muted-foreground">{VIEW_META[view].description}</p>
-        <p className="text-xs text-muted-foreground/70">这里还没有任务</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-1.5 pb-16 text-center">
+        <p className="text-[13px] text-muted-foreground">{VIEW_META[view].description}</p>
+        <p className="text-[12px] text-muted-foreground/60">这里还没有任务</p>
       </div>
     )
   }
@@ -43,15 +43,15 @@ export function TaskList({ view, tasks, selectedTaskId, onSelect }: TaskListProp
 
   return (
     <ScrollArea className="min-h-0 flex-1">
-      <div className="flex flex-col gap-3 px-4 py-2">
+      <div className="flex flex-col gap-4 py-1">
         {groups.map((group) => (
           <section key={group.date ?? 'all'}>
             {view === 'upcoming' && group.date !== null && (
-              <h2 className="px-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground">
+              <h2 className="px-3 pb-1 text-[11px] font-medium tracking-[0.04em] text-muted-foreground/80">
                 {formatDueDate(group.date)}
               </h2>
             )}
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col">
               {group.tasks.map((task) => (
                 <TaskRow
                   key={task.id}

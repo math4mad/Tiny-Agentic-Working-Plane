@@ -61,11 +61,11 @@ function KanbanCard({
           onOpen(task.id)
         }
       }}
-      className="cursor-default rounded-md border border-border bg-card p-2.5 shadow-sm transition-colors hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="cursor-default rounded-lg border border-border/70 bg-card p-2.5 transition-all hover:border-border hover:shadow-sm focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
     >
       <div className="flex items-start gap-2">
         <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', priority.dotClass)} />
-        <p className="min-w-0 flex-1 text-sm leading-5">{task.title}</p>
+        <p className="min-w-0 flex-1 text-[13.5px] leading-5">{task.title}</p>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -101,15 +101,19 @@ function KanbanCard({
         </DropdownMenu>
       </div>
 
-      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-3.5 text-[11px] text-muted-foreground">
+      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-3.5 text-[10.5px] text-muted-foreground">
         <span className={priority.textClass}>{priority.label}</span>
         {task.dueDate !== null && (
-          <span className={overdue ? 'text-destructive' : undefined}>
+          <span className={overdue ? 'text-flag' : undefined}>
             · {formatDueDate(task.dueDate)}
           </span>
         )}
         {task.tags.slice(0, 2).map((tag) => (
-          <Badge key={tag} variant="secondary" className="h-4 px-1.5 text-[10px]">
+          <Badge
+            key={tag}
+            variant="outline"
+            className="h-4.25 rounded-md border-border/80 px-1.5 text-[10px] font-normal text-muted-foreground"
+          >
             {tag}
           </Badge>
         ))}
@@ -118,13 +122,49 @@ function KanbanCard({
   )
 }
 
-/** 摘要指标卡。 */
-function StatCard({ label, value, accent }: { label: string; value: number; accent?: string }) {
+/** 项目进度圆环：与 Things 的项目标题图标一致。 */
+function ProgressRing({ value }: { value: number }) {
+  const radius = 9
+  const circumference = 2 * Math.PI * radius
+  const clamped = Math.min(1, Math.max(0, value))
   return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2.5">
-      <p className="text-[11px] text-muted-foreground">{label}</p>
-      <p className={cn('mt-0.5 text-xl font-semibold tabular-nums', accent)}>{value}</p>
-    </div>
+    <svg viewBox="0 0 24 24" className="size-5.5 shrink-0 -rotate-90 text-primary" aria-hidden="true">
+      <circle
+        cx="12"
+        cy="12"
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity={0.18}
+        strokeWidth={2.5}
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.5}
+        strokeDasharray={circumference}
+        strokeDashoffset={circumference * (1 - clamped)}
+        strokeLinecap="round"
+        className="text-primary"
+      />
+    </svg>
+  )
+}
+
+/** 摘要指标：数字在前、标签在后的一行文本。 */
+function Stat({ label, value, accent }: { label: string; value: number; accent?: string }) {
+  return (
+    <span className="flex items-baseline gap-1">
+      <span
+        className={cn('text-[15px] font-semibold tabular-nums', accent ?? 'text-foreground')}
+      >
+        {value}
+      </span>
+      {label}
+    </span>
   )
 }
 
@@ -175,36 +215,38 @@ export function ProjectPage() {
   return (
     <div className="flex min-w-0 flex-1">
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="px-7 pt-6 pb-3">
+        <header className="px-7 pt-6 pb-4">
           <Link
             to="/$view"
             params={{ view: 'today' }}
             search={{}}
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground/80 hover:text-foreground"
           >
-            <ArrowLeft className="size-3.5" />
+            <ArrowLeft className="size-3" />
             返回今天
           </Link>
-          <div className="mt-2 flex items-end justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="truncate text-2xl font-semibold tracking-tight">{project.name}</h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {area?.name ?? '未分组'}
-                {project.description.length > 0 && ` · ${project.description}`}
-              </p>
+          <div className="mt-3 flex items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <ProgressRing value={summary.total === 0 ? 0 : summary.done / summary.total} />
+              <h1 className="truncate text-[22px] font-semibold tracking-[-0.01em]">
+                {project.name}
+              </h1>
             </div>
-            <span className="pb-0.5 text-sm tabular-nums text-muted-foreground">
+            <span className="text-[12px] text-muted-foreground tabular-nums">
               {summary.total} 项任务
             </span>
           </div>
+          <p className="mt-1 pl-8 text-[12.5px] text-muted-foreground">
+            {area?.name ?? '未分组'}
+            {project.description.length > 0 && ` · ${project.description}`}
+          </p>
         </header>
 
-        <div className="grid grid-cols-5 gap-2 px-7 pb-3">
-          <StatCard label="总任务" value={summary.total} />
-          <StatCard label="待办" value={summary.todo} />
-          <StatCard label="进行中" value={summary.inProgress} accent="text-sky-600" />
-          <StatCard label="已完成" value={summary.done} accent="text-emerald-600" />
-          <StatCard
+        <div className="flex items-center gap-5 px-7 pb-3 text-[11.5px] text-muted-foreground">
+          <Stat label="待办" value={summary.todo} />
+          <Stat label="进行中" value={summary.inProgress} accent="text-sky-600" />
+          <Stat label="已完成" value={summary.done} accent="text-emerald-600" />
+          <Stat
             label="逾期 / 高优"
             value={summary.overdue + summary.highPriority}
             accent={summary.overdue > 0 ? 'text-destructive' : undefined}
@@ -212,39 +254,46 @@ export function ProjectPage() {
         </div>
 
         {summary.tags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 px-7 pb-3">
-            <span className="text-[11px] text-muted-foreground">标签</span>
+          <div className="flex flex-wrap items-center gap-1 px-7 pb-3">
             {summary.tags.map(({ tag, count }) => (
-              <Badge key={tag} variant="secondary" className="text-[11px]">
+              <Badge
+                key={tag}
+                variant="outline"
+                className="h-4.5 rounded-md border-border/80 px-1.5 text-[10.5px] font-normal text-muted-foreground"
+              >
                 {tag}
-                <span className="ml-1 text-muted-foreground">{count}</span>
+                <span className="ml-0.5 text-muted-foreground/60">{count}</span>
               </Badge>
             ))}
           </div>
         )}
 
-        <QuickAdd projectId={projectId} />
+        <div className="px-7">
+          <QuickAdd projectId={projectId} />
+        </div>
 
-        <section className="mt-2 min-h-0 flex-1 overflow-x-auto px-4 pb-4">
+        <section className="mt-1 min-h-0 flex-1 overflow-x-auto px-4 pb-4">
           <div className="flex h-full gap-3">
             {COLUMNS.map((column) => (
               <div
                 key={column.status}
-                className="flex w-72 shrink-0 flex-col rounded-lg bg-muted/35 p-2"
+                className="flex w-72 shrink-0 flex-col rounded-xl bg-muted/40 p-2"
               >
                 <div className="flex items-center gap-2 px-1.5 py-1.5">
                   <span className={cn('size-1.5 rounded-full', STATUS_META[column.status].dotClass)} />
-                  <span className="text-xs font-medium">{column.label}</span>
-                  <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
+                  <span className="text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
+                    {column.label}
+                  </span>
+                  <span className="ml-auto text-[11px] text-muted-foreground/70 tabular-nums">
                     {groups[column.status].length}
                   </span>
                 </div>
-                <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+                <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
                   {groups[column.status].map((task) => (
                     <KanbanCard key={task.id} task={task} onOpen={openTask} onMove={moveTask} />
                   ))}
                   {groups[column.status].length === 0 && (
-                    <p className="px-1.5 py-3 text-[11px] text-muted-foreground/60">暂无任务</p>
+                    <p className="px-1.5 py-3 text-[11px] text-muted-foreground/50">暂无任务</p>
                   )}
                 </div>
               </div>

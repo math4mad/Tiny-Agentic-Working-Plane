@@ -5,9 +5,11 @@ import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { QuickAdd } from '@/components/QuickAdd'
 import { TaskDetail } from '@/components/TaskDetail'
 import { TaskList } from '@/components/TaskList'
+import { VIEW_ICON_CLASS, VIEW_ICONS } from '@/components/Sidebar'
 import { Button } from '@/components/ui/button'
 import { todayIso } from '@/domain/date'
 import { isViewId, tasksForView, VIEW_META } from '@/domain/views'
+import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { todoActions } from '@/store/todoSlice'
 import { selectAllTasks, selectSync } from '@/store/todoSelectors'
@@ -27,6 +29,7 @@ export function ViewPage() {
   const dispatch = useAppDispatch()
 
   const meta = VIEW_META[view]
+  const ViewIcon = VIEW_ICONS[view]
   const visibleTasks = tasksForView(tasks, view, todayIso())
   const selectedTask = search.task ? tasks.find((task) => task.id === search.task) : undefined
   const isLoading = sync.status === 'idle' || sync.status === 'loading'
@@ -44,44 +47,52 @@ export function ViewPage() {
   return (
     <div className="flex min-w-0 flex-1">
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-end justify-between px-7 pt-6 pb-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{meta.label}</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">{meta.description}</p>
-          </div>
-          <span className="pb-0.5 text-sm tabular-nums text-muted-foreground">
-            {visibleTasks.length} 项
-          </span>
-        </header>
+        <div className="mx-auto flex min-h-0 w-full max-w-180 flex-1 flex-col px-7">
+          <header className="flex items-end justify-between pt-10 pb-1">
+            <div className="flex items-center gap-2">
+              <ViewIcon
+                className={cn('size-5 shrink-0', VIEW_ICON_CLASS[view])}
+                strokeWidth={2.3}
+              />
+              <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.01em]">
+                {meta.label}
+              </h1>
+            </div>
+            <span className="pb-0.5 text-[12px] text-muted-foreground tabular-nums">
+              {visibleTasks.length} 项
+            </span>
+          </header>
+          <p className="pt-0.5 pb-5 text-[12.5px] text-muted-foreground">{meta.description}</p>
 
-        {view !== 'logbook' && <QuickAdd view={view} />}
+          {view !== 'logbook' && <QuickAdd view={view} />}
 
-        {writeError !== null && (
-          <div className="mx-4 mb-2 flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-xs text-destructive">
-            <span className="min-w-0 flex-1 truncate">写入失败：{writeError}</span>
-            <Button
-              variant="ghost"
-              size="xs"
-              className="text-destructive"
-              onClick={() => dispatch(todoActions.errorCleared())}
-            >
-              关闭
-            </Button>
-          </div>
-        )}
+          {writeError !== null && (
+            <div className="mb-3 flex items-center gap-2 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-1.5 text-xs text-destructive">
+              <span className="min-w-0 flex-1 truncate">写入失败：{writeError}</span>
+              <Button
+                variant="ghost"
+                size="xs"
+                className="text-destructive"
+                onClick={() => dispatch(todoActions.errorCleared())}
+              >
+                关闭
+              </Button>
+            </div>
+          )}
 
-        {isLoading ? (
-          <p className="px-7 py-6 text-sm text-muted-foreground">正在加载任务…</p>
-        ) : loadError !== null ? (
-          <p className="px-7 py-6 text-sm text-destructive">任务加载失败：{loadError}</p>
-        ) : (
-          <TaskList
-            view={view}
-            tasks={visibleTasks}
-            selectedTaskId={selectedTask?.id}
-            onSelect={openTask}
-          />
-        )}
+          {isLoading ? (
+            <p className="px-1 py-6 text-[13px] text-muted-foreground">正在加载任务…</p>
+          ) : loadError !== null ? (
+            <p className="px-1 py-6 text-[13px] text-destructive">任务加载失败：{loadError}</p>
+          ) : (
+            <TaskList
+              view={view}
+              tasks={visibleTasks}
+              selectedTaskId={selectedTask?.id}
+              onSelect={openTask}
+            />
+          )}
+        </div>
       </main>
 
       {selectedTask !== undefined && (

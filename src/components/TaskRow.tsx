@@ -1,6 +1,7 @@
 /**
  * 任务行：列表中的最小单元，负责展示与勾选，不直接访问数据层。
  */
+import { Flag } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { CopyTaskLink } from '@/components/CopyTaskLink'
@@ -43,14 +44,14 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
         }
       }}
       className={cn(
-        'group flex cursor-default items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+        'group flex cursor-default items-start gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-accent/55 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none',
         selected && 'bg-accent',
       )}
     >
       <Checkbox
         checked={completed}
         aria-label={completed ? `取消完成 ${task.title}` : `完成 ${task.title}`}
-        className="mt-0.5"
+        className="mt-0.75 size-4.5 rounded-full border-[1.5px] border-input/80 shadow-none"
         onClick={(event) => event.stopPropagation()}
         onCheckedChange={(checked) => onToggle(task, checked === true)}
       />
@@ -59,7 +60,7 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
         <div className="flex items-baseline gap-3">
           <span
             className={cn(
-              'truncate text-base leading-6',
+              'truncate text-[15px] leading-5.5',
               completed && 'text-muted-foreground line-through',
             )}
           >
@@ -68,20 +69,23 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
           {task.dueDate !== null && (
             <span
               className={cn(
-                'ml-auto shrink-0 text-xs tabular-nums',
-                overdue ? 'text-destructive' : 'text-muted-foreground',
+                'ml-auto flex shrink-0 items-center gap-1 text-[11.5px] tabular-nums',
+                overdue ? 'text-flag' : 'text-muted-foreground',
               )}
             >
+              {overdue && <Flag className="size-3" />}
               {formatDueDate(task.dueDate, new Date())}
             </span>
           )}
         </div>
 
         {task.notes.length > 0 && (
-          <p className="mt-0.5 truncate text-sm text-muted-foreground">{task.notes}</p>
+          <p className="mt-0.5 truncate text-[12.5px] leading-5 text-muted-foreground">
+            {task.notes}
+          </p>
         )}
 
-        <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <span className={cn('size-1.5 shrink-0 rounded-full', priority.dotClass)} />
           <span className={completed ? undefined : priority.textClass}>{priority.label}</span>
           {project !== null && (
@@ -91,7 +95,10 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
             </>
           )}
           {task.status === 'in_progress' && (
-            <Badge variant="outline" className="h-4 px-1.5 text-[10px] text-sky-600">
+            <Badge
+              variant="outline"
+              className="h-4.25 rounded-md border-sky-600/30 px-1.5 text-[10px] font-normal text-sky-600"
+            >
               进行中
             </Badge>
           )}
@@ -100,7 +107,11 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
         {task.tags.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1">
             {task.tags.map((tag) => (
-              <Badge key={tag} variant="secondary" className="text-[11px]">
+              <Badge
+                key={tag}
+                variant="outline"
+                className="h-4.5 rounded-md border-border/80 px-1.5 text-[10.5px] font-normal text-muted-foreground"
+              >
                 {tag}
               </Badge>
             ))}

@@ -75,9 +75,9 @@ export function QuickAdd({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="px-4">
-      <div className="relative">
-        <Plus className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+    <form onSubmit={handleSubmit} className="pb-1">
+      <div className="flex h-10 items-center gap-2.5 rounded-lg px-3 transition-colors hover:bg-accent/50 focus-within:bg-accent/50">
+        <Plus className="size-4 shrink-0 text-muted-foreground/80" />
         <Input
           value={value}
           onChange={(event) => {
@@ -86,24 +86,22 @@ export function QuickAdd({
           }}
           placeholder="新建任务，例如：整理周会纪要 明天"
           aria-label="新建任务"
-          className="h-10 pr-28 pl-9"
+          className="h-9 flex-1 border-0 bg-transparent px-0 text-[14.5px] shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
           autoComplete="off"
         />
         {dueDate !== null && (
-          <div className="pointer-events-none absolute top-1/2 right-3 flex -translate-y-1/2 items-center gap-1 text-xs text-primary">
+          <span className="flex shrink-0 items-center gap-1 text-[11px] text-primary">
             <CalendarDays className="size-3.5" />
             {formatDueDate(dueDate)}
-          </div>
+          </span>
         )}
-      </div>
-      <div className="flex min-h-6 items-center justify-between px-1">
-        <p className="text-xs text-destructive">{error}</p>
         {value.trim().length > 0 && (
-          <Button type="submit" variant="ghost" size="xs" className="text-muted-foreground">
+          <Button type="submit" variant="ghost" size="xs" className="shrink-0 text-muted-foreground">
             回车添加
           </Button>
         )}
       </div>
+      <p className="px-3 text-[11px] text-destructive">{error}</p>
     </form>
   )
 }

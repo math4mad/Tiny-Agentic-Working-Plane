@@ -10,7 +10,7 @@
 :root {
   --radius: 0.625rem;
 
-  --background: oklch(0.995 0 0);
+  --background: oklch(1 0 0);
   --foreground: oklch(0.21 0.01 260);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.21 0.01 260);
@@ -29,14 +29,24 @@
   --input: oklch(0.25 0.02 255 / 0.14);
   --ring: oklch(0.623 0.188 255 / 0.45);
 
-  --sidebar: oklch(0.972 0.005 250);
+  --sidebar: oklch(0.968 0.002 75);
   --sidebar-foreground: oklch(0.3 0.012 260);
   --sidebar-primary: oklch(0.623 0.188 255);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.925 0.012 250);
+  --sidebar-accent: oklch(0.928 0.004 75);
   --sidebar-accent-foreground: oklch(0.22 0.012 260);
   --sidebar-border: oklch(0.25 0.02 255 / 0.08);
   --sidebar-ring: oklch(0.623 0.188 255 / 0.45);
+
+  /* 侧栏每个智能视图的图标色，参照 Things 的多彩列表图标。 */
+  --list-inbox: oklch(0.62 0.19 255);
+  --list-today: oklch(0.78 0.16 82);
+  --list-upcoming: oklch(0.66 0.2 15);
+  --list-anytime: oklch(0.72 0.12 180);
+  --list-someday: oklch(0.68 0.08 70);
+  --list-logbook: oklch(0.7 0.15 150);
+  /* 到期旗标与「今天」计数徽标。 */
+  --flag: oklch(0.64 0.21 18);
 }
 
 .dark {
@@ -67,6 +77,14 @@
   --sidebar-accent-foreground: oklch(0.97 0.003 260);
   --sidebar-border: oklch(1 0 0 / 0.09);
   --sidebar-ring: oklch(0.68 0.165 255 / 0.5);
+
+  --list-inbox: oklch(0.7 0.17 255);
+  --list-today: oklch(0.8 0.15 82);
+  --list-upcoming: oklch(0.72 0.18 15);
+  --list-anytime: oklch(0.76 0.11 180);
+  --list-someday: oklch(0.74 0.07 70);
+  --list-logbook: oklch(0.74 0.14 150);
+  --flag: oklch(0.72 0.18 18);
 }
 
 @theme inline {
@@ -102,6 +120,14 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
+  --color-list-inbox: var(--list-inbox);
+  --color-list-today: var(--list-today);
+  --color-list-upcoming: var(--list-upcoming);
+  --color-list-anytime: var(--list-anytime);
+  --color-list-someday: var(--list-someday);
+  --color-list-logbook: var(--list-logbook);
+  --color-flag: var(--flag);
+
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'PingFang SC',
     'Noto Sans SC', sans-serif;
@@ -136,5 +162,24 @@
 
   ::selection {
     background: color-mix(in oklch, var(--primary) 24%, transparent);
+  }
+
+  /* 细滚动条：贴合 macOS 覆盖式滚动条的低存在感。 */
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--foreground) 16%, transparent);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklch, var(--foreground) 26%, transparent);
   }
 }

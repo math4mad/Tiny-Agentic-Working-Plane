@@ -86,11 +86,11 @@ export function AgentStatus() {
           if (!open) void refresh()
         }}
         aria-expanded={open}
-        className="flex h-9 w-full items-center gap-2 px-3 text-[13px] text-sidebar-foreground/90 transition-colors hover:bg-sidebar-accent"
+        className="flex h-8 w-full items-center gap-2 px-3 text-[12.5px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent"
       >
         <span className={`size-1.5 shrink-0 rounded-full ${dotClass(status, error !== null)}`} />
         <span className="flex-1 text-left">Agent 连接</span>
-        <span className="text-[11px] text-muted-foreground">{label}</span>
+        <span className="text-[10.5px] text-muted-foreground/80">{label}</span>
         <ChevronDown
           className={`size-3.5 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`}
         />
