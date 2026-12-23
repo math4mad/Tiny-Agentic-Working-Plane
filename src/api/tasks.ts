@@ -20,14 +20,8 @@ import * as store from '@/server/taskStore'
  * - TinyJS 桌面端：调用后端 `tasks:*`，与 MCP 读写同一份 `tasks.json`；
  * - 普通浏览器：回退到 `src/server/taskStore.ts` 的 localStorage 实现。
  *
- * 两条路径共享相同的领域校验与返回形状，界面无需感知差异。
+ * 两条路径共享相同的领域校验与返回形状；调用方是 `todoSaga`，组件不直接使用。
  */
-
-/** React Query 缓存键集中定义，避免字符串散落在组件里。 */
-export const taskKeys = {
-  all: ['tasks'] as const,
-  detail: (id: TaskId) => ['tasks', id] as const,
-}
 
 /** 获取全部任务。 */
 export async function fetchTasks(): Promise<Task[]> {

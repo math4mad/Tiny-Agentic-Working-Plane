@@ -6,9 +6,10 @@ import { CalendarDays, CheckCircle2, Inbox, Layers, Star, Archive } from 'lucide
 import type { ComponentType } from 'react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ThemeMenu } from '@/components/ThemeMenu'
-import { useTasks } from '@/hooks/useTasks'
 import { todayIso } from '@/domain/date'
 import { VIEW_IDS, VIEW_META, viewCounts, type ViewId } from '@/domain/views'
+import { useAppSelector } from '@/store/hooks'
+import { selectAllTasks } from '@/store/todoSelectors'
 
 /** 视图图标映射；图标只是装饰，不参与语义。 */
 const VIEW_ICONS: Record<ViewId, ComponentType<{ className?: string }>> = {
@@ -41,7 +42,7 @@ function SidebarLink({ view, count }: { view: ViewId; count: number }) {
 
 /** 左侧导航栏：六个视图 + 底部外观设置。 */
 export function Sidebar() {
-  const { data: tasks = [] } = useTasks()
+  const tasks = useAppSelector(selectAllTasks)
   const counts = viewCounts(tasks, todayIso())
 
   return (

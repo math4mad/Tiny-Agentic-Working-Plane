@@ -5,25 +5,33 @@ import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { QuickAdd } from '@/components/QuickAdd'
 import { TaskDetail } from '@/components/TaskDetail'
 import { TaskList } from '@/components/TaskList'
-import { useTasks } from '@/hooks/useTasks'
+import { Button } from '@/components/ui/button'
 import { todayIso } from '@/domain/date'
 import { isViewId, tasksForView, VIEW_META } from '@/domain/views'
+import { useAppDispatch, useAppSelector } from '@/store/hooks'
+import { todoActions } from '@/store/todoSlice'
+import { selectAllTasks, selectSync } from '@/store/todoSelectors'
 
 /**
  * 主视图页：标题 + 快速添加 + 任务列表；选中任务时右侧展开详情。
  *
- * 视图与选中项都来自 URL（`/$view?task=<id>`），因此刷新与前进后退可完整还原。
+ * 视图与选中项都来自 URL（`/$view?task=<id>`），任务数据来自 Redux。
  */
 export function ViewPage() {
   const { view: rawView } = useParams({ from: '/$view' })
   const view = isViewId(rawView) ? rawView : 'inbox'
   const search = useSearch({ from: '/$view' })
   const navigate = useNavigate()
-  const { data: tasks = [], isPending, error } = useTasks()
+  const tasks = useAppSelector(selectAllTasks)
+  const sync = useAppSelector(selectSync)
+  const dispatch = useAppDispatch()
 
   const meta = VIEW_META[view]
   const visibleTasks = tasksForView(tasks, view, todayIso())
   const selectedTask = search.task ? tasks.find((task) => task.id === search.task) : undefined
+  const isLoading = sync.status === 'idle' || sync.status === 'loading'
+  const loadError = sync.status === 'error' ? sync.error : null
+  const writeError = sync.status === 'error' ? null : sync.error
 
   const openTask = (id: string): void => {
     void navigate({ to: '/$view', params: { view }, search: { task: id } })
@@ -48,10 +56,24 @@ export function ViewPage() {
 
         {view !== 'logbook' && <QuickAdd view={view} />}
 
-        {isPending ? (
+        {writeError !== null && (
+          <div className="mx-4 mb-2 flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-xs text-destructive">
+            <span className="min-w-0 flex-1 truncate">写入失败：{writeError}</span>
+            <Button
+              variant="ghost"
+              size="xs"
+              className="text-destructive"
+              onClick={() => dispatch(todoActions.errorCleared())}
+            >
+              关闭
+            </Button>
+          </div>
+        )}
+
+        {isLoading ? (
           <p className="px-7 py-6 text-sm text-muted-foreground">正在加载任务…</p>
-        ) : error !== null ? (
-          <p className="px-7 py-6 text-sm text-destructive">任务加载失败：{error.message}</p>
+        ) : loadError !== null ? (
+          <p className="px-7 py-6 text-sm text-destructive">任务加载失败：{loadError}</p>
         ) : (
           <TaskList
             view={view}

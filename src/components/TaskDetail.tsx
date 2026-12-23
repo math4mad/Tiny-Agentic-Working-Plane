@@ -18,10 +18,10 @@ import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
-import { useDeleteTask, useUpdateTask } from '@/hooks/useTasks'
-import type { Task, TaskBucket } from '@/domain/task'
+import type { Task, TaskBucket, TaskPatch } from '@/domain/task'
 import { VIEW_META } from '@/domain/views'
-
+import { useAppDispatch } from '@/store/hooks'
+import { todoActions } from '@/store/todoSlice'
 /** 任务详情面板属性。 */
 export interface TaskDetailProps {
   task: Task
@@ -34,15 +34,18 @@ const BUCKETS: TaskBucket[] = ['inbox', 'today', 'anytime', 'someday']
 /**
  * 右侧任务详情：编辑标题、备注、日期、归属，完成或删除任务。
  *
- * 所有写入都经过 React Query 的 mutation，成功后任务集合自动失效刷新。
+ * 所有写入都 dispatch 到 Redux，由 `todoSaga` 落盘并回写实体表。
  */
 export function TaskDetail({ task, onClose }: TaskDetailProps) {
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.notes)
   const [error, setError] = useState<string | null>(null)
-  const updateTask = useUpdateTask()
-  const deleteTask = useDeleteTask()
+  const dispatch = useAppDispatch()
   const completed = task.status === 'completed'
+
+  const update = (patch: TaskPatch): void => {
+    dispatch(todoActions.updateRequested({ id: task.id, patch }))
+  }
 
   const commitTitle = (): void => {
     const next = title.trim()
@@ -53,12 +56,12 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
       return
     }
     setError(null)
-    updateTask.mutate({ id: task.id, patch: { title: next } })
+    update({ title: next })
   }
 
   const commitNotes = (): void => {
     if (notes === task.notes) return
-    updateTask.mutate({ id: task.id, patch: { notes } })
+    update({ notes })
   }
 
   return (
@@ -80,10 +83,7 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
               aria-label={completed ? '标记为未完成' : '标记为已完成'}
               className="mt-2"
               onCheckedChange={(checked) =>
-                updateTask.mutate({
-                  id: task.id,
-                  patch: { status: checked === true ? 'completed' : 'open' },
-                })
+                update({ status: checked === true ? 'completed' : 'open' })
               }
             />
             <div className="min-w-0 flex-1">
@@ -114,9 +114,8 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
               type="date"
               value={task.dueDate ?? ''}
               onChange={(event) =>
-                updateTask.mutate({
-                  id: task.id,
-                  patch: { dueDate: event.target.value === '' ? null : event.target.value },
+                update({
+                  dueDate: event.target.value === '' ? null : event.target.value,
                 })
               }
             />
@@ -135,9 +134,7 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
                 <DropdownMenuLabel>移动到</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={task.bucket}
-                  onValueChange={(value) =>
-                    updateTask.mutate({ id: task.id, patch: { bucket: value as TaskBucket } })
-                  }
+                  onValueChange={(value) => update({ bucket: value as TaskBucket })}
                 >
                   {BUCKETS.map((bucket) => (
                     <DropdownMenuRadioItem key={bucket} value={bucket}>
@@ -181,8 +178,10 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
             <Button
               variant="ghost"
               className="w-full justify-start gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
-              disabled={deleteTask.isPending}
-              onClick={() => deleteTask.mutate(task.id, { onSuccess: onClose })}
+              onClick={() => {
+                dispatch(todoActions.deleteRequested(task.id))
+                onClose()
+              }}
             >
               <Trash2 className="size-4" data-icon="inline-start" />
               删除任务

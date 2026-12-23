@@ -2,14 +2,17 @@
  * 快速添加：一行输入创建任务，支持尾部自然语言日期。
  */
 import { useState, type FormEvent } from 'react'
+import * as E from 'fp-ts/Either'
 import { CalendarDays, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useCreateTask } from '@/hooks/useTasks'
-import { parseQuickAdd } from '@/domain/quickAdd'
 import { addDays, formatDueDate, todayIso } from '@/domain/date'
+import { parseQuickAdd } from '@/domain/quickAdd'
 import type { TaskBucket } from '@/domain/task'
+import { validateTaskDraft } from '@/domain/validation'
 import type { ViewId } from '@/domain/views'
+import { useAppDispatch } from '@/store/hooks'
+import { todoActions } from '@/store/todoSlice'
 
 /** 各视图新建任务时的默认归属清单。 */
 function defaultBucket(view: ViewId): TaskBucket {
@@ -30,17 +33,18 @@ function defaultBucket(view: ViewId): TaskBucket {
  *
  * 文案里的尾部日期会被解析：`整理周会纪要 明天` 会创建一条明天到期的任务。
  * 「计划」视图下若没写日期，默认安排到明天，避免新建后立刻消失。
+ * 提交只 dispatch 请求，落盘与失败提示由 `todoSaga` 负责。
  */
 export function QuickAdd({ view }: { view: ViewId }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const createTask = useCreateTask()
+  const dispatch = useAppDispatch()
 
   const parsed = parseQuickAdd(value)
   const fallbackDue = view === 'upcoming' ? addDays(todayIso(), 1) : null
   const dueDate = parsed.dueDate ?? fallbackDue
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
     const title = parsed.title.trim()
     if (title.length === 0) {
@@ -48,13 +52,15 @@ export function QuickAdd({ view }: { view: ViewId }) {
       return
     }
 
-    setError(null)
-    try {
-      await createTask.mutateAsync({ title, bucket: defaultBucket(view), dueDate })
-      setValue('')
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '创建任务失败')
+    const validated = validateTaskDraft({ title, bucket: defaultBucket(view), dueDate })
+    if (E.isLeft(validated)) {
+      setError(validated.left[0].message)
+      return
     }
+
+    setError(null)
+    dispatch(todoActions.createRequested(validated.right))
+    setValue('')
   }
 
   return (
@@ -82,13 +88,7 @@ export function QuickAdd({ view }: { view: ViewId }) {
       <div className="flex min-h-6 items-center justify-between px-1">
         <p className="text-xs text-destructive">{error}</p>
         {value.trim().length > 0 && (
-          <Button
-            type="submit"
-            variant="ghost"
-            size="xs"
-            className="text-muted-foreground"
-            disabled={createTask.isPending}
-          >
+          <Button type="submit" variant="ghost" size="xs" className="text-muted-foreground">
             回车添加
           </Button>
         )}

@@ -3,10 +3,11 @@
  */
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { TaskRow } from '@/components/TaskRow'
-import { useUpdateTask } from '@/hooks/useTasks'
 import { formatDueDate } from '@/domain/date'
 import type { Task } from '@/domain/task'
 import { groupTasksByDueDate, VIEW_META, type ViewId } from '@/domain/views'
+import { useAppDispatch } from '@/store/hooks'
+import { todoActions } from '@/store/todoSlice'
 
 /** 任务列表属性。 */
 export interface TaskListProps {
@@ -18,10 +19,15 @@ export interface TaskListProps {
 
 /** 主视图的任务列表；「计划」视图按到期日分组展示。 */
 export function TaskList({ view, tasks, selectedTaskId, onSelect }: TaskListProps) {
-  const updateTask = useUpdateTask()
+  const dispatch = useAppDispatch()
 
   const toggle = (task: Task, completed: boolean): void => {
-    updateTask.mutate({ id: task.id, patch: { status: completed ? 'completed' : 'open' } })
+    dispatch(
+      todoActions.updateRequested({
+        id: task.id,
+        patch: { status: completed ? 'completed' : 'open' },
+      }),
+    )
   }
 
   if (tasks.length === 0) {
