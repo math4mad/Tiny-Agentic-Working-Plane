@@ -1,0 +1,26 @@
+import { initStorage } from './storage'
+import { initMcp, stopMcp } from './mcpService'
+
+/**
+ * TinyJS 后端入口。
+ *
+ * 启动顺序：文件存储 → MCP 服务器。页面通过 `api` 处理器读写任务，
+ * Agent 通过 MCP 读写同一份数据，二者共用 `backend/tasks.ts` 的写入队列。
+ */
+export { api } from './api'
+
+/** 应用启动时由 TinyJS 调用。 */
+export async function init(app: TinyApp): Promise<void> {
+  await initStorage(app)
+  await initMcp(app)
+}
+
+/** 退出前释放 MCP 端口。 */
+export async function onQuit(): Promise<void> {
+  await stopMcp()
+}
+
+/** 允许直接退出（无未保存草稿）。 */
+export function onBeforeQuit(): boolean {
+  return true
+}

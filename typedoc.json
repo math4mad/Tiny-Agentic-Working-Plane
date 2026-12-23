@@ -1,0 +1,11 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Tiny-Agentic-Working-Plane",
+  "entryPoints": ["src"],
+  "entryPointStrategy": "expand",
+  "out": "docs/api",
+  "tsconfig": "tsconfig.app.json",
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true
+}

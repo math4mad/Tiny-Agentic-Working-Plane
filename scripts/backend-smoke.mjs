@@ -1,0 +1,215 @@
+#!/usr/bin/env node
+/**
+ * 后端 smoke 测试。
+ *
+ * 用 esbuild 打包 `backend/main.ts`，在 Node 中注入最小 `tjs` 桩与假 app，
+ * 然后验证：api 处理器、文件存储、MCP 初始化/工具调用/鉴权、mcp.json 描述文件。
+ *
+ *   pnpm smoke:backend
+ */
+import { build } from 'esbuild'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
+import fsp from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const root = mkdtempSync(path.join(tmpdir(), 'working-plane-backend-smoke-'))
+const state = path.join(root, 'state')
+const outfile = path.join(root, 'backend.mjs')
+for (const dir of ['data', 'home', 'cache']) mkdirSync(path.join(state, dir), { recursive: true })
+
+await build({
+  entryPoints: [path.join(import.meta.dirname, '..', 'backend', 'main.ts')],
+  bundle: true,
+  platform: 'neutral',
+  format: 'esm',
+  // fp-ts 的子路径包只提供 main/module 字段，neutral 平台需显式声明解析顺序。
+  mainFields: ['module', 'main'],
+  outfile,
+  logLevel: 'warning',
+})
+
+/** 捕获 tjs.serve 注册的 fetch 处理器，让 smoke 能直接发请求。 */
+let serverFetch = null
+globalThis.tjs = {
+  env: { HOME: path.join(state, 'home') },
+  async stat(target) {
+    const info = await fsp.stat(target)
+    return { size: info.size, isDirectory: info.isDirectory() }
+  },
+  makeDir: (target) => fsp.mkdir(target, { recursive: true }),
+  async readFile(target) {
+    return new Uint8Array(await fsp.readFile(target))
+  },
+  writeFile: (target, data) => fsp.writeFile(target, data),
+  rename: (from, to) => fsp.rename(from, to),
+  remove: (target) => fsp.rm(target, { recursive: true, force: true }),
+  serve({ fetch, port }) {
+    serverFetch = fetch
+    return { port: port || 45999, close: async () => {} }
+  },
+}
+
+const store = new Map()
+const app = {
+  store: {
+    get: async (key) => store.get(key),
+    set: async (key, value) => void store.set(key, value),
+  },
+  paths: async () => ({
+    data: path.join(state, 'data'),
+    home: path.join(state, 'home'),
+    cache: path.join(state, 'cache'),
+  }),
+  info: async () => ({ version: '0.0.0-smoke' }),
+  push: () => {},
+}
+
+let failed = 0
+const check = (label, ok, extra) => {
+  if (!ok) failed += 1
+  const suffix = extra === undefined ? '' : ` — ${JSON.stringify(extra)}`
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${suffix}`)
+}
+
+const backend = await import(pathToFileURL(outfile).href)
+
+check('main.ts 导出 api 与生命周期钩子', ['api', 'init', 'onQuit', 'onBeforeQuit'].every((key) => key in backend))
+check(
+  'api 暴露任务与 MCP 状态处理器',
+  ['tasks:list', 'tasks:create', 'tasks:update', 'tasks:delete', 'mcp:status'].every(
+    (name) => typeof backend.api[name] === 'function',
+  ),
+)
+
+await backend.init(app)
+
+const empty = await backend.api['tasks:list']({}, app)
+check('init 后任务集合为空', Array.isArray(empty.tasks) && empty.tasks.length === 0)
+
+const created = await backend.api['tasks:create']({ draft: { title: '写回证据链', tags: ['evidence'] } }, app)
+check('tasks:create 返回新任务', created.task?.title === '写回证据链' && created.task.status === 'open')
+
+const listed = await backend.api['tasks:list']({}, app)
+check('tasks:list 看到新任务', listed.tasks.length === 1, listed.tasks[0]?.id)
+
+const updated = await backend.api['tasks:update'](
+  { id: created.task.id, patch: { status: 'completed', notes: '已验收' } },
+  app,
+)
+check('tasks:update 维护 completedAt', updated.task.status === 'completed' && updated.task.completedAt !== null)
+check('completedAt 是 ISO 时间', !Number.isNaN(Date.parse(updated.task.completedAt)))
+
+const completedOnly = await backend.api['tasks:list']({ status: 'completed' }, app)
+check('tasks:list 支持状态过滤', completedOnly.tasks.length === 1 && completedOnly.tasks[0].id === created.task.id)
+
+const viewLogbook = await backend.api['tasks:list']({ view: 'logbook' }, app)
+check('tasks:list 支持视图过滤', viewLogbook.tasks.length === 1)
+
+const status = await backend.api['mcp:status']({}, app)
+check('MCP 已启动', status.running === true, { url: status.url, port: status.port })
+check('MCP 生成 token', typeof status.token === 'string' && status.token.length > 0)
+check('MCP 暴露 5 个工具', status.tools.total === 5)
+
+const descriptorPath = path.join(state, 'data', 'mcp.json')
+check('写入 mcp.json 描述文件', existsSync(descriptorPath))
+if (existsSync(descriptorPath)) {
+  const descriptor = JSON.parse(readFileSync(descriptorPath, 'utf8'))
+  check('描述文件带 live url 与 token', descriptor.url === status.url && descriptor.token === status.token)
+  check('描述文件包含客户端配置片段', Boolean(descriptor.config?.mcpServers?.['working-plane']?.url))
+}
+
+check('tjs.serve 注册了 fetch 处理器', typeof serverFetch === 'function')
+
+const health = await serverFetch(new Request('http://127.0.0.1:45999/health'))
+const healthBody = await health.json()
+check('/health 无需鉴权', health.status === 200 && healthBody.status === 'ok')
+
+const unauthorized = await serverFetch(
+  new Request('http://127.0.0.1:45999/mcp', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize' }),
+  }),
+)
+check('无 token 的 /mcp 返回 401', unauthorized.status === 401)
+
+const rpc = async (body) => {
+  const response = await serverFetch(
+    new Request('http://127.0.0.1:45999/mcp', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${status.token}`,
+      },
+      body: JSON.stringify(body),
+    }),
+  )
+  return { response, body: await response.json() }
+}
+
+const initialized = await rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })
+check(
+  'initialize 返回服务器信息',
+  initialized.body.result?.serverInfo?.name === 'working-plane' &&
+    initialized.body.result?.protocolVersion === '2025-06-18',
+)
+check('initialize 带 session 头', Boolean(initialized.response.headers.get('mcp-session-id')))
+
+const tools = await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
+check('tools/list 返回全部工具', tools.body.result?.tools?.length === 5)
+
+const listCall = await rpc({
+  jsonrpc: '2.0',
+  id: 3,
+  method: 'tools/call',
+  params: { name: 'list_tasks', arguments: {} },
+})
+check('tools/call list_tasks 返回任务', listCall.body.result?.structuredContent?.tasks?.length === 1)
+
+const createCall = await rpc({
+  jsonrpc: '2.0',
+  id: 4,
+  method: 'tools/call',
+  params: { name: 'create_task', arguments: { title: 'Agent 创建的任务 明天', notes: '来自 MCP' } },
+})
+const agentTask = createCall.body.result?.structuredContent?.task
+check('Agent 可以创建任务', typeof agentTask?.id === 'string' && agentTask.title.includes('明天'))
+
+const updateCall = await rpc({
+  jsonrpc: '2.0',
+  id: 5,
+  method: 'tools/call',
+  params: { name: 'update_task', arguments: { id: agentTask.id, status: 'completed' } },
+})
+check('Agent 可以更新任务', updateCall.body.result?.structuredContent?.task?.status === 'completed')
+
+const deleteCall = await rpc({
+  jsonrpc: '2.0',
+  id: 6,
+  method: 'tools/call',
+  params: { name: 'delete_task', arguments: { id: agentTask.id } },
+})
+check('Agent 可以删除任务', deleteCall.body.result?.isError !== true)
+
+const badTool = await rpc({
+  jsonrpc: '2.0',
+  id: 7,
+  method: 'tools/call',
+  params: { name: 'no_such_tool', arguments: {} },
+})
+check('未知工具返回 isError', badTool.body.result?.isError === true)
+
+const afterDelete = await backend.api['tasks:list']({}, app)
+check('MCP 写入对页面 API 可见', afterDelete.tasks.length === 1)
+
+const onDisk = JSON.parse(readFileSync(path.join(state, 'data', 'tasks.json'), 'utf8'))
+check('tasks.json 与 API 状态一致', onDisk.length === 1 && onDisk[0].status === 'completed')
+
+const statusAfterCalls = await backend.api['mcp:status']({}, app)
+check('mcp:status 统计调用次数', statusAfterCalls.calls >= 4, statusAfterCalls.calls)
+
+await backend.onQuit(app)
+console.log(failed ? `BACKEND SMOKE FAILED (${failed})` : 'BACKEND SMOKE OK')
+process.exit(failed ? 1 : 0)
