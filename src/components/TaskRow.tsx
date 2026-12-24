@@ -123,6 +123,14 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
                 {t('进行中')}
               </Badge>
             )}
+            {task.bucket === 'pending' && task.status !== 'completed' && (
+              <Badge
+                variant="outline"
+                className="h-4.25 rounded-md border-list-pending/30 px-1.5 text-[10px] font-normal text-list-pending"
+              >
+                {t('Pending 暂缓')}
+              </Badge>
+            )}
           </div>
 
           {task.tags.length > 0 && (

@@ -129,6 +129,8 @@ await build({
 
 /** 捕获 tjs.serve 注册的 fetch 处理器，让 smoke 能直接发请求。 */
 let serverFetch = null
+/** 按启动顺序记录所有本地服务（docs → mcp），供各自测试调用。 */
+const servedFetches = []
 /** 捕获 app.push 推送的事件（常驻 Agent 的 `agent:event`）。 */
 const pushed = []
 globalThis.tjs = {
@@ -217,6 +219,7 @@ globalThis.tjs = {
   },
   serve({ fetch, port }) {
     serverFetch = fetch
+    servedFetches.push(fetch)
     return { port: port || 45999, close: async () => {} }
   },
 }
@@ -329,8 +332,75 @@ check(
 const stageBody = await backend.api['repo:stage:read']({ name: 'stage-demo.md' }, app)
 check('repo:stage:read 读回正文', stageBody.body.includes('Stage 演示'))
 
+// —— API 文档静态服务 ——
+const docsDir = path.join(workspaceRoot, 'docs', 'api')
+await fsp.mkdir(path.join(docsDir, 'assets'), { recursive: true })
+await fsp.writeFile(
+  path.join(docsDir, 'index.html'),
+  '<!doctype html><html><body><h1>API Docs</h1></body></html>',
+)
+await fsp.writeFile(path.join(docsDir, 'assets', 'style.css'), 'body { color: #111; }')
+
+const docsInfo = await backend.api['docs:info']({}, app)
+check(
+  'docs:info 返回本地静态服务地址与文档目录',
+  docsInfo.available === true &&
+    docsInfo.serving === true &&
+    docsInfo.dir === docsDir &&
+    typeof docsInfo.url === 'string' &&
+    /^http:\/\/127\.0\.0\.1:\d+\/$/.test(docsInfo.url),
+  { url: docsInfo.url, dir: docsInfo.dir },
+)
+const docsFetch = servedFetches[0]
+check('API 文档静态服务器已启动', typeof docsFetch === 'function')
+if (typeof docsFetch === 'function') {
+  const docsIndex = await docsFetch(new Request('http://127.0.0.1:45999/'))
+  const docsHtml = await docsIndex.text()
+  check(
+    '/ 返回 index.html 静态页',
+    docsIndex.status === 200 &&
+      docsIndex.headers.get('content-type')?.includes('text/html') === true &&
+      docsHtml.includes('API Docs'),
+  )
+  const docsCss = await docsFetch(new Request('http://127.0.0.1:45999/assets/style.css'))
+  check(
+    '/assets/style.css 返回 CSS 资源',
+    docsCss.status === 200 &&
+      docsCss.headers.get('content-type')?.includes('text/css') === true &&
+      (await docsCss.text()).includes('color'),
+  )
+  const docsTraversal = await docsFetch(
+    new Request('http://127.0.0.1:45999/assets/..%2f..%2fREADME.md'),
+  )
+  check(
+    'API 文档服务拒绝路径穿越',
+    docsTraversal.status === 400 && !(await docsTraversal.text()).includes('smoke'),
+  )
+  const docsPost = await docsFetch(
+    new Request('http://127.0.0.1:45999/index.html', { method: 'POST' }),
+  )
+  check('API 文档服务只允许 GET / HEAD', docsPost.status === 405)
+  const docsMissing = await docsFetch(new Request('http://127.0.0.1:45999/missing.html'))
+  check('API 文档服务对不存在的页面返回 404', docsMissing.status === 404)
+}
+
 const empty = await backend.api['tasks:list']({}, app)
 check('init 后任务集合为空', Array.isArray(empty.tasks) && empty.tasks.length === 0)
+
+// —— Pending 暂缓归属清单 ——
+const pendingDraft = await backend.api['tasks:create'](
+  { draft: { title: '暂缓提案', bucket: 'pending' } },
+  app,
+)
+check('tasks:create 支持 pending 归属', pendingDraft.task?.bucket === 'pending')
+const pendingListed = await backend.api['tasks:list']({ view: 'pending' }, app)
+check(
+  'tasks:list 支持 pending 视图',
+  pendingListed.tasks.length === 1 && pendingListed.tasks[0].id === pendingDraft.task.id,
+)
+const pendingNotToday = await backend.api['tasks:list']({ view: 'inbox' }, app)
+check('pending 任务不出现在收件箱视图', pendingNotToday.tasks.length === 0)
+await backend.api['tasks:delete']({ id: pendingDraft.task.id }, app)
 
 const created = await backend.api['tasks:create']({ draft: { title: '写回证据链', tags: ['evidence'] } }, app)
 check('tasks:create 返回新任务', created.task?.title === '写回证据链' && created.task.status === 'open')

@@ -57,6 +57,7 @@ export function TaskContextMenu({ task, children }: TaskContextMenuProps) {
         <ContextMenuItem onSelect={actions.scheduleToday}>{t('安排到今天')}</ContextMenuItem>
         <ContextMenuItem onSelect={actions.scheduleTomorrow}>{t('安排到明天')}</ContextMenuItem>
         <ContextMenuItem onSelect={actions.scheduleSomeday}>{t('移到“某天”')}</ContextMenuItem>
+        <ContextMenuItem onSelect={actions.schedulePending}>{t('移到 Pending 暂缓')}</ContextMenuItem>
         <ContextMenuItem onSelect={actions.clearSchedule}>{t('清除日期')}</ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem onSelect={actions.copyMarkdownLink}>

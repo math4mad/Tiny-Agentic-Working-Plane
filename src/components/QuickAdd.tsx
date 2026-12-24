@@ -24,6 +24,8 @@ function defaultBucket(view: ViewId | undefined): TaskBucket {
       return 'anytime'
     case 'someday':
       return 'someday'
+    case 'pending':
+      return 'pending'
     default:
       return 'inbox'
   }
@@ -50,7 +52,7 @@ export function QuickAdd({
 
   const parsed = parseQuickAdd(value)
   const fallbackDue = view === 'upcoming' ? addDays(todayIso(), 1) : null
-  const dueDate = parsed.dueDate ?? fallbackDue
+  const dueDate = view === 'pending' ? null : (parsed.dueDate ?? fallbackDue)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()

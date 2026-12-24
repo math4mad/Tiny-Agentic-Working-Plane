@@ -31,6 +31,8 @@ export interface TaskMenuActions {
   scheduleTomorrow: () => void
   /** 移到「某天」：归属改为 someday，清除到期日。 */
   scheduleSomeday: () => void
+  /** 移到 Pending 暂缓：归属改为 pending，清除到期日。 */
+  schedulePending: () => void
   /** 清除日期安排：回到收件箱，清除到期日。 */
   clearSchedule: () => void
   /** 复制 `[标题](任务 URI)` 形式的 Markdown 链接。 */
@@ -89,6 +91,10 @@ export function useTaskMenuActions(task: Task): TaskMenuActions {
     update({ bucket: 'someday', dueDate: null })
   }
 
+  const schedulePending = (): void => {
+    update({ bucket: 'pending', dueDate: null })
+  }
+
   const clearSchedule = (): void => {
     update({ bucket: 'inbox', dueDate: null })
   }
@@ -114,6 +120,7 @@ export function useTaskMenuActions(task: Task): TaskMenuActions {
     scheduleToday,
     scheduleTomorrow,
     scheduleSomeday,
+    schedulePending,
     clearSchedule,
     copyMarkdownLink,
     copyUri,

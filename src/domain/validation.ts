@@ -4,12 +4,19 @@ import * as NEA from 'fp-ts/NonEmptyArray'
 import * as O from 'fp-ts/Option'
 import { pipe } from 'fp-ts/function'
 import { isIsoDate, type IsoDate } from './date'
-import { TASK_PRIORITIES, type TaskBucket, type TaskDraft, type TaskPriority } from './task'
+import {
+  TASK_BUCKETS,
+  TASK_PRIORITIES,
+  type TaskBucket,
+  type TaskDraft,
+  type TaskPriority,
+} from './task'
 
 /** 可能校验失败的字段名。 */
 export type TaskField =
   | 'title'
   | 'notes'
+  | 'bucket'
   | 'dueDate'
   | 'tags'
   | 'priority'
@@ -58,6 +65,7 @@ export function validateTaskDraft(
 ): E.Either<NEA.NonEmptyArray<ValidationError>, NormalizedTaskDraft> {
   const title = draft.title.trim()
   const tags = draft.tags ?? []
+  const bucket = draft.bucket ?? 'inbox'
   const dueDate = draft.dueDate ?? null
   const priority = draft.priority ?? 'medium'
   const projectId = draft.projectId ?? null
@@ -72,6 +80,10 @@ export function validateTaskDraft(
 
   if (!(TASK_PRIORITIES as readonly string[]).includes(priority)) {
     errors.push({ field: 'priority', message: '优先级不合法' })
+  }
+
+  if (!(TASK_BUCKETS as readonly string[]).includes(bucket)) {
+    errors.push({ field: 'bucket', message: '归属清单不合法' })
   }
 
   if (projectId !== null && projectId.trim().length === 0) {
@@ -95,7 +107,7 @@ export function validateTaskDraft(
   const normalized: NormalizedTaskDraft = {
     title,
     notes: draft.notes?.trim() ?? '',
-    bucket: draft.bucket ?? 'inbox',
+    bucket,
     priority,
     projectId,
     dueDate,

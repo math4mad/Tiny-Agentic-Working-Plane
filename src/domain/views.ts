@@ -4,11 +4,11 @@ import * as A from 'fp-ts/Array'
 import { compareIso, type IsoDate } from './date'
 import { sortTasks, type Task } from './task'
 
-/** 侧栏六个视图的标识，同时作为 URL 路径参数（`/today`、`/logbook`…）。 */
-export type ViewId = 'inbox' | 'today' | 'upcoming' | 'anytime' | 'someday' | 'logbook'
+/** 侧栏视图标识，同时作为 URL 路径参数（`/today`、`/pending`、`/logbook`…）。 */
+export type ViewId = 'inbox' | 'today' | 'upcoming' | 'anytime' | 'someday' | 'pending' | 'logbook'
 
 /** 侧栏顺序即导航顺序。 */
-export const VIEW_IDS = ['inbox', 'today', 'upcoming', 'anytime', 'someday', 'logbook'] as const
+export const VIEW_IDS = ['inbox', 'today', 'upcoming', 'anytime', 'someday', 'pending', 'logbook'] as const
 
 /** 单个视图的展示元数据（标题、说明），与领域筛选规则一起构成视图定义。 */
 export interface ViewMeta {
@@ -24,6 +24,7 @@ export const VIEW_META: Record<ViewId, ViewMeta> = {
   upcoming: { id: 'upcoming', label: '计划', description: '未来日期的任务' },
   anytime: { id: 'anytime', label: '随时', description: '有空就做的任务' },
   someday: { id: 'someday', label: '某天', description: '暂不安排时间的事情' },
+  pending: { id: 'pending', label: 'Pending 暂缓', description: '提出了但现在不需要执行的任务' },
   logbook: { id: 'logbook', label: '日志', description: '已完成的任务' },
 }
 
@@ -36,6 +37,9 @@ export function isViewId(value: string): value is ViewId {
 export function matchesView(task: Task, view: ViewId, today: IsoDate): boolean {
   if (view === 'logbook') return task.status === 'completed'
   if (task.status === 'completed') return false
+  if (view === 'pending') return task.bucket === 'pending'
+  // Pending 是独立分类：即使旧数据仍带日期，也不让它出现在今天 / 计划等活跃视图。
+  if (task.bucket === 'pending') return false
 
   switch (view) {
     case 'inbox':
@@ -69,6 +73,7 @@ export function viewCounts(tasks: readonly Task[], today: IsoDate): Record<ViewI
     upcoming: tasksForView(tasks, 'upcoming', today).length,
     anytime: tasksForView(tasks, 'anytime', today).length,
     someday: tasksForView(tasks, 'someday', today).length,
+    pending: tasksForView(tasks, 'pending', today).length,
     logbook: tasksForView(tasks, 'logbook', today).length,
   }
 }

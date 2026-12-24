@@ -1,5 +1,5 @@
 /**
- * 项目主页：摘要指标 + 页签（总览 / Chat / 看板 / 列表 / TimeLine / Stage / Git Tree / Research）。
+ * 项目主页：摘要指标 + 可配置页签（默认 Overview 与 Board，其余通过 + 手动添加）。
  */
 import { useState, type DragEvent, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -8,25 +8,20 @@ import * as E from 'fp-ts/Either'
 import {
   ArrowLeft,
   CalendarDays,
-  FileText,
   Flag,
-  GitCommitHorizontal,
-  LayoutDashboard,
   Link2,
-  List,
-  MessageSquare,
   MoreHorizontal,
   Pin,
   Plus,
-  ScrollText,
-  SquareKanban,
-  type LucideIcon,
 } from 'lucide-react'
 import { TaskContextMenu } from '@/components/TaskContextMenu'
 import { TaskDetail } from '@/components/TaskDetail'
+import { ApiDocsPanel } from '@/components/project/ApiDocsPanel'
 import { GitTreePanel } from '@/components/project/GitTreePanel'
+import { ArchivePanel, PendingPanel } from '@/components/project/ProjectCollections'
 import { ProjectChatPanel } from '@/components/project/ProjectChatPanel'
 import { ProjectListPanel } from '@/components/project/ProjectListPanel'
+import { ProjectTabBar } from '@/components/project/ProjectTabBar'
 import { ReadmePanel, TimelinePanel } from '@/components/project/ProjectPanels'
 import { ResearchPanel } from '@/components/project/ResearchPanel'
 import { StagePanel } from '@/components/project/StagePanel'
@@ -44,6 +39,7 @@ import { Input } from '@/components/ui/input'
 import { useT } from '@/i18n'
 import { formatDueDate } from '@/domain/date'
 import { parseQuickAdd } from '@/domain/quickAdd'
+import { isProjectTabId, type ProjectTabId } from '@/domain/projectTabs'
 import { tagMeta } from '@/domain/tags'
 import { isOverdue, type Task, type TaskStatus } from '@/domain/task'
 import { validateTaskDraft } from '@/domain/validation'
@@ -52,6 +48,7 @@ import { PRIORITY_META, STATUS_META } from '@/lib/taskMeta'
 import { copyToClipboard, taskMarkdownLink } from '@/lib/taskLink'
 import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
+import { useProjectTabs } from '@/hooks/useProjectTabs'
 import { todoActions } from '@/store/todoSlice'
 import { selectAllTasks } from '@/store/todoSelectors'
 import {
@@ -67,38 +64,12 @@ const COLUMNS: Array<{ status: TaskStatus; label: string }> = [
   { status: 'completed', label: '已完成' },
 ]
 
-/** 项目视图页签；样式与 Tiny-Todo 的页签栏一致，带图标与下划线高亮。 */
-const TABS: ReadonlyArray<{ id: string; label: string; icon: LucideIcon }> = [
-  { id: 'overview', label: 'Overview 项目总览', icon: LayoutDashboard },
-  { id: 'chat', label: 'Chat 对话', icon: MessageSquare },
-  { id: 'board', label: 'Board 看板', icon: SquareKanban },
-  { id: 'list', label: 'List 列表', icon: List },
-  { id: 'timeline', label: 'TimeLine', icon: ScrollText },
-  { id: 'stage', label: 'Stage 阶段总结', icon: ScrollText },
-  { id: 'git', label: 'Git Tree', icon: GitCommitHorizontal },
-  { id: 'research', label: 'Research 调研文档', icon: FileText },
-]
-
-/** 页签 id。 */
-type TabId =
-  | 'overview'
-  | 'chat'
-  | 'board'
-  | 'list'
-  | 'timeline'
-  | 'stage'
-  | 'git'
-  | 'research'
-
 /** 已完成列默认只渲染最近的 20 张卡片，避免大量完成项拖慢看板。 */
 const DONE_PREVIEW = 20
 
-/** 页签下划线与卡片布局的弹簧参数（参照 Tiny-Todo）。 */
-const TAB_SPRING = { type: 'spring', stiffness: 520, damping: 38 } as const
-
-/** 把 URL 里的 tab 参数收敛到合法值。 */
-function toTabId(raw: string | undefined): TabId {
-  return TABS.some((tab) => tab.id === raw) ? (raw as TabId) : 'overview'
+/** 把 URL 里的 tab 参数收敛到合法值；未命中时由可见页签列表决定回落项。 */
+function toTabId(raw: string | undefined): ProjectTabId | null {
+  return isProjectTabId(raw) ? raw : null
 }
 
 /** 看板卡片：勾选完成、右键菜单、拖拽换列，视觉参照 Tiny-Todo 的任务行。 */
@@ -371,6 +342,7 @@ export function ProjectPage() {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [overStatus, setOverStatus] = useState<TaskStatus | null>(null)
   const [doneExpanded, setDoneExpanded] = useState(false)
+  const { tabs: visibleTabs, addTab, removeTab, moveTab, reorderTabs } = useProjectTabs(projectId)
 
   if (!project) {
     return (
@@ -386,10 +358,18 @@ export function ProjectPage() {
   }
 
   const projectTasks = tasksForProject(tasks, projectId)
+  // Pending 任务不进入活跃看板 / 列表，只在 Pending 页签呈现；已完成项仍可进入归档与看板。
+  const activeTasks = projectTasks.filter(
+    (task) => task.bucket !== 'pending' || task.status === 'completed',
+  )
   const summary = summarizeProject(projectTasks)
-  const groups = groupTasksByStatus(projectTasks)
+  const groups = groupTasksByStatus(activeTasks)
   const selectedTask = search.task ? tasks.find((task) => task.id === search.task) : undefined
-  const tab = toTabId(search.tab)
+  const requestedTab = toTabId(search.tab)
+  const tab: ProjectTabId =
+    requestedTab !== null && visibleTabs.includes(requestedTab)
+      ? requestedTab
+      : (visibleTabs[0] ?? 'overview')
 
   const openTask = (id: string): void => {
     void navigate({
@@ -407,12 +387,28 @@ export function ProjectPage() {
     })
   }
 
-  const switchTab = (next: TabId): void => {
+  const switchTab = (next: ProjectTabId): void => {
     void navigate({
       to: '/projects/$projectId',
       params: { projectId },
-      search: next === 'overview' ? {} : { tab: next },
+      // 显式写入 tab：页签可重排后，无 tab 的 URL 会回落到当前第一个可见页签。
+      search: { tab: next },
     })
+  }
+
+  const addAndOpenTab = (id: ProjectTabId): void => {
+    addTab(id)
+    switchTab(id)
+  }
+
+  const removeVisibleTab = (id: ProjectTabId): void => {
+    if (visibleTabs.length <= 1) return
+    const index = visibleTabs.indexOf(id)
+    const remaining = visibleTabs.filter((item) => item !== id)
+    removeTab(id)
+    if (id === tab) {
+      switchTab(remaining[Math.min(index, remaining.length - 1)] ?? remaining[0])
+    }
   }
 
   const moveTask = (task: Task, status: TaskStatus): void => {
@@ -483,6 +479,13 @@ export function ProjectPage() {
             <div className="flex items-center gap-4">
               <Stat label={t('待办')} value={summary.todo} />
               <Stat label={t('进行中')} value={summary.inProgress} accent="text-sky-600" />
+              {summary.pending > 0 && (
+                <Stat
+                  label={t('Pending 暂缓')}
+                  value={summary.pending}
+                  accent="text-list-pending"
+                />
+              )}
               <Stat label={t('已完成')} value={summary.done} accent="text-emerald-600" />
               <Stat
                 label={t('逾期 / 高优')}
@@ -508,36 +511,15 @@ export function ProjectPage() {
           </div>
         </header>
 
-        <div className="flex flex-wrap items-center gap-0.5 border-b border-border/70 px-5 pb-0">
-          {TABS.map((item) => {
-            const Icon = item.icon
-            const active = tab === item.id
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => switchTab(item.id as TabId)}
-                className={cn(
-                  'relative inline-flex h-8 items-center gap-1.5 px-2.5 text-[12px] transition-colors',
-                  active ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <Icon
-                  className={cn('size-3.5 shrink-0', active ? 'text-primary' : 'opacity-70')}
-                  strokeWidth={2.1}
-                />
-                {tText(item.label)}
-                {active && (
-                  <motion.span
-                    layoutId="project-tab-underline"
-                    className="absolute inset-x-2.5 -bottom-px h-[2px] rounded-full bg-primary"
-                    transition={TAB_SPRING}
-                  />
-                )}
-              </button>
-            )
-          })}
-        </div>
+        <ProjectTabBar
+          tabs={visibleTabs}
+          active={tab}
+          onSelect={switchTab}
+          onAdd={addAndOpenTab}
+          onRemove={removeVisibleTab}
+          onMove={moveTab}
+          onReorder={reorderTabs}
+        />
 
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -565,10 +547,16 @@ export function ProjectPage() {
               <GitTreePanel />
             ) : tab === 'research' ? (
               <ResearchPanel />
+            ) : tab === 'docs' ? (
+              <ApiDocsPanel />
+            ) : tab === 'archive' ? (
+              <ArchivePanel tasks={projectTasks} onOpen={openTask} />
+            ) : tab === 'pending' ? (
+              <PendingPanel tasks={projectTasks} onOpen={openTask} />
             ) : tab === 'list' ? (
               <ProjectListPanel
                 projectId={projectId}
-                tasks={projectTasks}
+                tasks={activeTasks}
                 onOpen={openTask}
                 onSwitchBoard={() => switchTab('board')}
               />
@@ -661,7 +649,11 @@ export function ProjectPage() {
         </AnimatePresence>
       </main>
 
-      {(tab === 'board' || tab === 'list') && selectedTask !== undefined && (
+      {(tab === 'board' ||
+        tab === 'list' ||
+        tab === 'archive' ||
+        tab === 'pending') &&
+        selectedTask !== undefined && (
         <TaskDetail key={selectedTask.id} task={selectedTask} onClose={closeTask} />
       )}
     </div>

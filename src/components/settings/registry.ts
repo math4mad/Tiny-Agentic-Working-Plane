@@ -1,7 +1,7 @@
 /**
  * 设置面板的分区注册表：导航与搜索都从这里读取，新增分区只需追加一项。
  */
-import { Bot, Languages, MonitorCog, Plug, Settings2, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bot, Languages, MonitorCog, Plug, Settings2, type LucideIcon } from 'lucide-react'
 import type { TranslateTextFn } from '@/i18n'
 import type { SettingsSectionId } from '@/store/uiSlice'
 
@@ -73,6 +73,14 @@ export const SETTINGS_SECTIONS: ReadonlyArray<SettingsSectionDef> = [
     hint: 'pi 常驻助手、权限档位与模型',
     icon: Bot,
     keywords: ['pi', '常驻', '助手', '对话', '权限', '模型', 'Agent', 'resident'],
+  },
+  {
+    id: 'docs',
+    label: 'API 文档',
+    group: 'integration',
+    hint: 'TypeDoc 接口文档与本地静态网页入口',
+    icon: BookOpen,
+    keywords: ['API', '文档', 'TypeDoc', 'docs', '接口', '参考', 'reference', '静态网页'],
   },
 ]
 

@@ -45,6 +45,7 @@
   --list-upcoming: oklch(0.66 0.2 15);
   --list-anytime: oklch(0.72 0.12 180);
   --list-someday: oklch(0.68 0.08 70);
+  --list-pending: oklch(0.62 0.09 300);
   --list-logbook: oklch(0.7 0.15 150);
   /* 到期旗标与「今天」计数徽标。 */
   --flag: oklch(0.64 0.21 18);
@@ -85,6 +86,7 @@
   --list-upcoming: oklch(0.72 0.18 15);
   --list-anytime: oklch(0.76 0.11 180);
   --list-someday: oklch(0.74 0.07 70);
+  --list-pending: oklch(0.72 0.09 300);
   --list-logbook: oklch(0.74 0.14 150);
   --flag: oklch(0.72 0.18 18);
 }
@@ -333,6 +335,7 @@
   --color-list-upcoming: var(--list-upcoming);
   --color-list-anytime: var(--list-anytime);
   --color-list-someday: var(--list-someday);
+  --color-list-pending: var(--list-pending);
   --color-list-logbook: var(--list-logbook);
   --color-flag: var(--flag);
 

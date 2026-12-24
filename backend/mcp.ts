@@ -59,8 +59,8 @@ const TASK_FIELDS: Record<string, Json> = {
   notes: { type: 'string', description: '任务备注 / 上下文' },
   bucket: {
     type: 'string',
-    enum: ['inbox', 'today', 'anytime', 'someday'],
-    description: '归属清单：收件箱 / 今天 / 随时 / 某天',
+    enum: ['inbox', 'today', 'anytime', 'someday', 'pending'],
+    description: '归属清单：收件箱 / 今天 / 随时 / 某天 / Pending 暂缓（提出了但暂不执行）',
   },
   dueDate: {
     type: ['string', 'null'],
@@ -99,7 +99,7 @@ export const MCP_TOOLS: McpTool[] = [
         },
         view: {
           type: 'string',
-          enum: ['inbox', 'today', 'upcoming', 'anytime', 'someday', 'logbook'],
+          enum: ['inbox', 'today', 'upcoming', 'anytime', 'someday', 'pending', 'logbook'],
           description: '按界面视图过滤（与侧栏一致）',
         },
       },

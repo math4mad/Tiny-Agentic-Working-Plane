@@ -10,8 +10,11 @@ export type TaskId = string
 /** 任务生命周期状态：待办、进行中或已完成（完成后进入日志 / Logbook）。 */
 export type TaskStatus = 'open' | 'in_progress' | 'completed'
 
-/** 任务的归属清单，对应 Things 的收件箱 / 今天 / 随时 / 某天。 */
-export type TaskBucket = 'inbox' | 'today' | 'anytime' | 'someday'
+/** 任务归属清单的合法取值（收件箱 / 今天 / 随时 / 某天 / 暂缓）。 */
+export const TASK_BUCKETS = ['inbox', 'today', 'anytime', 'someday', 'pending'] as const
+
+/** 任务的归属清单：收件箱 / 今天 / 随时 / 某天 / 暂缓（提出了但暂不执行）。 */
+export type TaskBucket = (typeof TASK_BUCKETS)[number]
 
 /** 任务优先级，用于项目看板与列表的视觉强调。 */
 export const TASK_PRIORITIES = ['high', 'medium', 'low'] as const
@@ -157,6 +160,7 @@ export function normalizeTask(task: Task): Task {
 export function isOverdue(task: Task, now: Date = new Date()): boolean {
   return (
     task.status !== 'completed' &&
+    task.bucket !== 'pending' &&
     task.dueDate !== null &&
     compareIso(task.dueDate, todayIso(now)) < 0
   )

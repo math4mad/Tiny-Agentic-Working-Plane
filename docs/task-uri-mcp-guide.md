@@ -292,8 +292,8 @@ curl -s "$URL" \
 | 参数 | 类型 | 说明 |
 | --- | --- | --- |
 | `status` | `open` \| `in_progress` \| `completed` | 任务状态 |
-| `bucket` | `inbox` \| `today` \| `anytime` \| `someday` | 归属清单 |
-| `view` | `inbox` \| `today` \| `upcoming` \| `anytime` \| `someday` \| `logbook` | 与侧栏一致的视图过滤 |
+| `bucket` | `inbox` \| `today` \| `anytime` \| `someday` \| `pending` | 归属清单 |
+| `view` | `inbox` \| `today` \| `upcoming` \| `anytime` \| `someday` \| `pending` \| `logbook` | 与侧栏一致的视图过滤 |
 
 先按 `status`、`bucket` 过滤，再套用 `view` 规则；三个参数都可省略。
 
@@ -309,7 +309,7 @@ curl -s "$URL" \
 | --- | --- | --- |
 | `title` | 是 | 1–140 字符 |
 | `notes` | 否 | 字符串 |
-| `bucket` | 否 | `inbox`（默认）/ `today` / `anytime` / `someday` |
+| `bucket` | 否 | `inbox`（默认）/ `today` / `anytime` / `someday` / `pending` |
 | `dueDate` | 否 | `yyyy-mm-dd` 或 `null` |
 | `tags` | 否 | 字符串数组，最多 8 个，单个最多 24 字符 |
 | `priority` | 否 | `high` / `medium`（默认）/ `low` |
@@ -396,6 +396,7 @@ curl -s "$URL" \
 | `upcoming` | `dueDate > 今天` |
 | `anytime` | `bucket = anytime` |
 | `someday` | `bucket = someday` |
+| `pending` | `bucket = pending`（提出了但暂不执行，不进入其他活跃视图） |
 | `logbook` | `status = completed` |
 
 除 `logbook` 外，已完成任务不会出现在任何视图里。

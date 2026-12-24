@@ -46,6 +46,7 @@ export interface ProjectSummary {
   total: number
   todo: number
   inProgress: number
+  pending: number
   done: number
   overdue: number
   highPriority: number
@@ -77,16 +78,19 @@ export function summarizeProject(tasks: readonly Task[], now: Date = new Date())
   const tagCounts = new Map<string, number>()
   let todo = 0
   let inProgress = 0
+  let pending = 0
   let done = 0
   let overdue = 0
   let highPriority = 0
 
   for (const task of tasks) {
-    if (task.status === 'open') todo += 1
+    const isPending = task.status !== 'completed' && task.bucket === 'pending'
+    if (isPending) pending += 1
+    if (task.status === 'open' && !isPending) todo += 1
     if (task.status === 'in_progress') inProgress += 1
     if (task.status === 'completed') done += 1
     if (isOverdue(task, now)) overdue += 1
-    if (task.priority === 'high' && task.status !== 'completed') highPriority += 1
+    if (task.priority === 'high' && task.status !== 'completed' && !isPending) highPriority += 1
     for (const tag of task.tags) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1)
   }
 
@@ -95,5 +99,5 @@ export function summarizeProject(tasks: readonly Task[], now: Date = new Date())
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
     .slice(0, 6)
 
-  return { total: tasks.length, todo, inProgress, done, overdue, highPriority, tags }
+  return { total: tasks.length, todo, inProgress, pending, done, overdue, highPriority, tags }
 }

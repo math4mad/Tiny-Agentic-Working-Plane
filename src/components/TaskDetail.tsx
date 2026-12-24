@@ -54,8 +54,8 @@ export interface TaskDetailProps {
   onClose: () => void
 }
 
-/** 可选归属清单（与视图同名的四个桶）。 */
-const BUCKETS: TaskBucket[] = ['inbox', 'today', 'anytime', 'someday']
+/** 可选归属清单（与视图同名的归属桶，另含 Pending 暂缓）。 */
+const BUCKETS: TaskBucket[] = ['inbox', 'today', 'anytime', 'someday', 'pending']
 
 /** 字段行的标题列。 */
 function FieldLabel({ icon: Icon, children }: { icon: typeof Flag; children: string }) {
@@ -241,7 +241,11 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
                   <DropdownMenuLabel>{t('移动到')}</DropdownMenuLabel>
                   <DropdownMenuRadioGroup
                     value={task.bucket}
-                    onValueChange={(value) => update({ bucket: value as TaskBucket })}
+                    onValueChange={(value) =>
+                      value === 'pending'
+                        ? update({ bucket: 'pending', dueDate: null })
+                        : update({ bucket: value as TaskBucket })
+                    }
                   >
                     {BUCKETS.map((bucket) => (
                       <DropdownMenuRadioItem key={bucket} value={bucket}>

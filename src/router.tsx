@@ -18,7 +18,7 @@ export interface ViewSearch {
   task?: string
   /** 按标签过滤当前视图。 */
   tag?: string
-  /** 项目视图的页签：overview / timeline / stage / git / research。 */
+  /** 项目视图的页签：overview / chat / board / list / timeline / stage / git / research / docs。 */
   tab?: string
 }
 

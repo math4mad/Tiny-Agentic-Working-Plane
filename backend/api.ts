@@ -51,11 +51,14 @@ import type {
   TaskMutationResult,
   TaskUpdateInput,
 } from '../src/shared/taskApi'
+import { DOCS_API } from '../src/shared/docsApi'
+import type { DocsInfo } from '../src/shared/docsApi'
 import { TASK_API } from '../src/shared/taskApi'
 import type { Actor } from '../src/domain/activity'
 import * as activityService from './activity'
 import * as agentService from './agentService'
 import { rebuildContextMap } from './contextMap'
+import { docsInfo } from './docs'
 import { mcpStatus } from './mcpService'
 import { createResearch, listResearch, readResearchBody } from './research'
 import { gitTree, listStage, readReadme, readStage } from './repo'
@@ -239,6 +242,8 @@ export const api: Record<string, TinyApiHandler> = {
   [REPO_API.readme]: async (): Promise<ReadmeResult> => readReadme(),
 
   [TASK_API.mcpStatus]: (): unknown => mcpStatus(),
+
+  [DOCS_API.info]: (): Promise<DocsInfo> => docsInfo(),
 
   [AGENT_API.info]: async (_payload, app): Promise<AgentInfo> => agentService.agentInfo(app),
 

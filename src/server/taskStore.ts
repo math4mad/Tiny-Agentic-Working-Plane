@@ -5,6 +5,7 @@ import {
   applyTaskPatch,
   makeTask,
   normalizeTask,
+  TASK_BUCKETS,
   type Task,
   type TaskId,
   type TaskPatch,
@@ -56,7 +57,7 @@ function isTask(value: unknown): value is Task {
 
 /** 判断是否为合法归属清单。 */
 function isBucket(value: unknown): value is TaskBucket {
-  return value === 'inbox' || value === 'today' || value === 'anytime' || value === 'someday'
+  return typeof value === 'string' && (TASK_BUCKETS as readonly string[]).includes(value)
 }
 
 /** 判断是否为合法任务状态。 */

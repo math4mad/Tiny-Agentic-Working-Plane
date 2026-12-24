@@ -7,6 +7,7 @@ import { motion } from 'motion/react'
 import {
   CalendarDays,
   CheckCircle2,
+  Clock3,
   Folder,
   FolderPlus,
   Inbox,
@@ -39,6 +40,7 @@ export const VIEW_ICONS: Record<ViewId, LucideIcon> = {
   upcoming: CalendarDays,
   anytime: Layers,
   someday: Archive,
+  pending: Clock3,
   logbook: CheckCircle2,
 }
 
@@ -49,6 +51,7 @@ export const VIEW_ICON_CLASS: Record<ViewId, string> = {
   upcoming: 'text-list-upcoming',
   anytime: 'text-list-anytime',
   someday: 'text-list-someday',
+  pending: 'text-list-pending',
   logbook: 'text-list-logbook',
 }
 

@@ -1,8 +1,8 @@
 // FP: fp-ts (Either, pipe) - 解码 tasks.json，文件损坏时降级为空集合而不是崩溃。
 import * as E from 'fp-ts/Either'
 import { pipe } from 'fp-ts/function'
+import { TASK_BUCKETS, normalizeTask } from '../src/domain/task'
 import type { Task, TaskBucket, TaskStatus } from '../src/domain/task'
-import { normalizeTask } from '../src/domain/task'
 
 /**
  * 后端文件存储（随 Git 仓库走）。
@@ -243,7 +243,7 @@ function isTask(value: unknown): value is Task {
 
 /** 合法归属清单。 */
 function isBucket(value: unknown): value is TaskBucket {
-  return value === 'inbox' || value === 'today' || value === 'anytime' || value === 'someday'
+  return typeof value === 'string' && (TASK_BUCKETS as readonly string[]).includes(value)
 }
 
 /** 合法任务状态。 */

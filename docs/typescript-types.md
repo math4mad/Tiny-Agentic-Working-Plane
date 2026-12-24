@@ -54,8 +54,8 @@ export type TaskId = string
 /** 生命周期状态：待办、进行中或已完成。 */
 export type TaskStatus = 'open' | 'in_progress' | 'completed'
 
-/** 归属清单：收件箱 / 今天 / 随时 / 某天。 */
-export type TaskBucket = 'inbox' | 'today' | 'anytime' | 'someday'
+/** 归属清单：收件箱 / 今天 / 随时 / 某天 / Pending 暂缓。 */
+export type TaskBucket = 'inbox' | 'today' | 'anytime' | 'someday' | 'pending'
 
 /** 任务优先级。 */
 export const TASK_PRIORITIES = ['high', 'medium', 'low'] as const
@@ -108,15 +108,15 @@ export interface TaskPatch {
   - 变为 `completed` → `completedAt = now.toISOString()`
   - 变为 `open` / `in_progress` → `completedAt = null`
 - `sortTasks` 顺序：进行中 → 待办 → 已完成；未完成按到期日升序（`null` 靠后）→ 同到期日按 `createdAt` 降序；已完成按 `completedAt` 降序。
-- `isOverdue(task, now?)`：`status !== 'completed' && dueDate !== null && dueDate < today`。
+- `isOverdue(task, now?)`：`status !== 'completed' && bucket !== 'pending' && dueDate !== null && dueDate < today`。
 
 ### 2.3 视图（`domain/views.ts`）
 
 ```ts
-/** 侧栏六个视图标识，同时作为 URL 路径参数。 */
-export type ViewId = 'inbox' | 'today' | 'upcoming' | 'anytime' | 'someday' | 'logbook'
+/** 侧栏七个视图标识，同时作为 URL 路径参数。 */
+export type ViewId = 'inbox' | 'today' | 'upcoming' | 'anytime' | 'someday' | 'pending' | 'logbook'
 
-export const VIEW_IDS = ['inbox', 'today', 'upcoming', 'anytime', 'someday', 'logbook'] as const
+export const VIEW_IDS = ['inbox', 'today', 'upcoming', 'anytime', 'someday', 'pending', 'logbook'] as const
 
 /** 单个视图展示元数据。 */
 export interface ViewMeta {
@@ -145,6 +145,7 @@ export interface TaskDateGroup {
 | `upcoming` | 未完成且 `dueDate > today` |
 | `anytime` | 未完成且 `bucket === 'anytime'` |
 | `someday` | 未完成且 `bucket === 'someday'` |
+| `pending` | 未完成且 `bucket === 'pending'`（不出现在其他活跃视图） |
 
 其他函数签名：
 
