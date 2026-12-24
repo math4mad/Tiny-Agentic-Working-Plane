@@ -9,16 +9,112 @@
  */
 import { build } from 'esbuild'
 import { execFileSync, spawn as spawnProcess } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { Readable, Writable } from 'node:stream'
 import { pathToFileURL } from 'node:url'
 
 const root = mkdtempSync(path.join(tmpdir(), 'working-plane-backend-smoke-'))
 const state = path.join(root, 'state')
 const outfile = path.join(root, 'backend.mjs')
 for (const dir of ['data', 'home', 'cache']) mkdirSync(path.join(state, dir), { recursive: true })
+
+// —— 常驻 Agent 用的假 pi CLI：支持 --version 与 JSONL RPC 记录 ——
+const fakePiDir = path.join(state, 'home', '.local', 'bin')
+const fakePiPath = path.join(fakePiDir, 'pi')
+const fakeRecordPath = path.join(state, 'fake-pi-record.json')
+mkdirSync(fakePiDir, { recursive: true })
+writeFileSync(
+  fakePiPath,
+  `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const args = process.argv.slice(2)
+if (args.includes('--version')) {
+  process.stdout.write('pi 1.11.0\\n')
+  process.exit(0)
+}
+const recordPath = process.env.FAKE_PI_RECORD
+const sessionDirIndex = args.indexOf('--session-dir')
+const sessionDir = sessionDirIndex >= 0 ? args[sessionDirIndex + 1] : '/tmp'
+const sessionFile = path.join(sessionDir, 'fake-session-1.jsonl')
+if (recordPath) {
+  fs.writeFileSync(recordPath, JSON.stringify({
+    argv: args,
+    hasToken: Boolean(process.env.WORKING_PLANE_MCP_TOKEN),
+    tokenLength: (process.env.WORKING_PLANE_MCP_TOKEN || '').length,
+  }))
+}
+const send = (record) => process.stdout.write(JSON.stringify(record) + '\\n')
+function handle(record) {
+  if (record.type === 'get_state') {
+    send({ type: 'response', id: record.id, command: 'get_state', success: true, data: { sessionId: 'fake-session-1', sessionFile } })
+    return
+  }
+  if (record.type === 'get_session_stats') {
+    send({ type: 'response', id: record.id, command: 'get_session_stats', success: true, data: { sessionId: 'fake-session-1', sessionFile } })
+    return
+  }
+  if (record.type === 'prompt') {
+    const text = String(record.message || '')
+    if (text.includes('need confirm')) {
+      send({ type: 'tool_execution_start', toolName: 'bash', toolCallId: 'call12345678' })
+      send({ type: 'extension_ui_request', id: 'perm-1', method: 'confirm', title: 'Working Plane：允许 bash？', message: 'echo hello' })
+      return
+    }
+    if (text.includes('slow')) {
+      send({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: '思考中' } })
+      return
+    }
+    if (text.includes('read only')) {
+      send({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: '只读模式' } })
+      send({ type: 'agent_settled' })
+      return
+    }
+    send({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: '你好，' } })
+    send({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: '我是 pi' } })
+    send({ type: 'tool_execution_start', toolName: 'list_tasks', toolCallId: 'callabcdef12' })
+    send({ type: 'tool_execution_end', toolName: 'list_tasks', toolCallId: 'callabcdef12', isError: false })
+    send({ type: 'agent_settled' })
+    return
+  }
+  if (record.type === 'extension_ui_response') {
+    send({ type: 'tool_execution_end', toolName: 'bash', toolCallId: 'call12345678', isError: !record.confirmed })
+    send({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: record.confirmed ? '已允许' : '已拒绝' } })
+    send({ type: 'agent_settled' })
+  }
+}
+let buffer = ''
+process.stdin.setEncoding('utf8')
+process.stdin.on('data', (chunk) => {
+  buffer += chunk
+  let idx
+  while ((idx = buffer.indexOf('\\n')) >= 0) {
+    const line = buffer.slice(0, idx).trim()
+    buffer = buffer.slice(idx + 1)
+    if (!line) continue
+    try {
+      handle(JSON.parse(line))
+    } catch (error) {
+      send({ type: 'error', message: String(error) })
+    }
+  }
+})
+`,
+)
+chmodSync(fakePiPath, 0o755)
+
+// 用户已有的 pi agent 目录：凭证、JSONC 注释的 mcp.json 与一个设置文件。
+const userAgentDir = path.join(state, 'home', '.pi', 'agent')
+mkdirSync(userAgentDir, { recursive: true })
+writeFileSync(path.join(userAgentDir, 'auth.json'), '{"token":"fake"}')
+writeFileSync(path.join(userAgentDir, 'settings.json'), '{"theme":"dark"}')
+writeFileSync(
+  path.join(userAgentDir, 'mcp.json'),
+  '{\n  // user comment\n  "mcpServers": { "user": { "type": "http", "url": "http://example.com/mcp" } }\n}\n',
+)
 
 await build({
   entryPoints: [path.join(import.meta.dirname, '..', 'backend', 'main.ts')],
@@ -33,8 +129,14 @@ await build({
 
 /** 捕获 tjs.serve 注册的 fetch 处理器，让 smoke 能直接发请求。 */
 let serverFetch = null
+/** 捕获 app.push 推送的事件（常驻 Agent 的 `agent:event`）。 */
+const pushed = []
 globalThis.tjs = {
-  env: { HOME: path.join(state, 'home') },
+  env: {
+    HOME: path.join(state, 'home'),
+    PATH: process.env.PATH ?? '',
+    FAKE_PI_RECORD: fakeRecordPath,
+  },
   async stat(target) {
     const info = await fsp.stat(target)
     return { size: info.size, isDirectory: info.isDirectory(), mtim: info.mtime }
@@ -43,9 +145,13 @@ globalThis.tjs = {
   async readFile(target) {
     return new Uint8Array(await fsp.readFile(target))
   },
-  writeFile: (target, data) => fsp.writeFile(target, data),
+  writeFile: (target, data, options) =>
+    options?.mode !== undefined
+      ? fsp.writeFile(target, data, { mode: options.mode })
+      : fsp.writeFile(target, data),
   rename: (from, to) => fsp.rename(from, to),
   remove: (target) => fsp.rm(target, { recursive: true, force: true }),
+  symlink: (target, dest) => fsp.symlink(target, dest),
   async readDir(target) {
     const entries = await fsp.readdir(target, { withFileTypes: true })
     return {
@@ -63,30 +169,49 @@ globalThis.tjs = {
   },
   spawn(args, options = {}) {
     const [command, ...rest] = Array.isArray(args) ? args : [args]
+    const stdioMode = (mode) => (mode === 'pipe' ? 'pipe' : mode === 'inherit' ? 'inherit' : 'ignore')
     const child = spawnProcess(command, rest, {
       cwd: options.cwd,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, ...(options.env ?? {}) },
+      stdio: [
+        stdioMode(options.stdin ?? 'ignore'),
+        stdioMode(options.stdout ?? 'pipe'),
+        stdioMode(options.stderr ?? 'pipe'),
+      ],
     })
-    const collect = (stream) =>
-      stream === null
-        ? null
-        : {
-            text: () =>
-              new Promise((resolve, reject) => {
-                let data = ''
-                stream.setEncoding('utf8')
-                stream.on('data', (chunk) => {
-                  data += chunk
-                })
-                stream.on('end', () => resolve(data))
-                stream.on('error', reject)
-              }),
-          }
+    const wrapReadable = (stream) => {
+      if (!stream) return null
+      let web = null
+      return {
+        getReader() {
+          if (!web) web = Readable.toWeb(stream)
+          return web.getReader()
+        },
+        text: () =>
+          new Promise((resolve, reject) => {
+            let data = ''
+            stream.setEncoding('utf8')
+            stream.on('data', (chunk) => {
+              data += chunk
+            })
+            stream.on('end', () => resolve(data))
+            stream.on('error', reject)
+          }),
+      }
+    }
     return {
       pid: child.pid ?? 0,
-      stdout: collect(child.stdout),
-      stderr: collect(child.stderr),
-      wait: () => new Promise((resolve) => child.on('close', (code) => resolve({ exit_status: code ?? 0 }))),
+      stdin: child.stdin ? Writable.toWeb(child.stdin) : null,
+      stdout: wrapReadable(child.stdout),
+      stderr: wrapReadable(child.stderr),
+      wait: () =>
+        new Promise((resolve) => {
+          if (child.exitCode !== null) {
+            resolve({ exit_status: child.exitCode })
+            return
+          }
+          child.on('close', (code) => resolve({ exit_status: code ?? 0 }))
+        }),
       kill: (signal) => child.kill(signal),
     }
   },
@@ -108,7 +233,9 @@ const app = {
     cache: path.join(state, 'cache'),
   }),
   info: async () => ({ version: '0.0.0-smoke' }),
-  push: () => {},
+  push: (channel, payload) => {
+    pushed.push({ channel, payload })
+  },
 }
 
 let failed = 0
@@ -525,6 +652,200 @@ check(
     afterTaskDelete.activity.submissions.length === 0 &&
     afterTaskDelete.activity.reviews.length === 0,
 )
+
+// —— 常驻 Agent：pi RPC 运行时 ——
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const waitFor = async (predicate, timeoutMs = 5000) => {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const value = predicate()
+    if (value) return value
+    if (Date.now() > deadline) throw new Error('waitFor timeout')
+    await sleep(20)
+  }
+}
+const agentEvent = (runId, kind) =>
+  pushed.find(
+    (item) =>
+      item.channel === 'agent:event' &&
+      item.payload?.runId === runId &&
+      item.payload?.kind === kind,
+  )
+const eventsFor = (runId) =>
+  pushed
+    .filter((item) => item.channel === 'agent:event' && item.payload?.runId === runId)
+    .map((item) => item.payload)
+
+check(
+  'api 暴露常驻 Agent 处理器',
+  ['agent:info', 'agent:send', 'agent:respond', 'agent:stop', 'agent:reset', 'agent:set', 'agent:threads'].every(
+    (name) => typeof backend.api[name] === 'function',
+  ),
+)
+
+const agentInitial = await backend.api['agent:info']({}, app)
+check(
+  'agent:info 探测到 pi CLI 与凭证',
+  agentInitial.installed === true &&
+    agentInitial.version === '1.11.0' &&
+    agentInitial.loggedIn === true,
+  { installed: agentInitial.installed, version: agentInitial.version, loggedIn: agentInitial.loggedIn },
+)
+check(
+  'agent:info 默认 confirm 且已注入内部 MCP',
+  agentInitial.policy === 'confirm' &&
+    agentInitial.model === null &&
+    agentInitial.mcp === true &&
+    agentInitial.cwd === workspaceRoot &&
+    agentInitial.running === false,
+  { policy: agentInitial.policy, mcp: agentInitial.mcp, cwd: agentInitial.cwd },
+)
+
+const generatedMcpPath = path.join(state, 'data', 'pi-agent', 'mcp.json')
+check('生成运行时 pi agent dir 的 mcp.json', existsSync(generatedMcpPath))
+if (existsSync(generatedMcpPath)) {
+  const raw = readFileSync(generatedMcpPath, 'utf8')
+  const parsed = JSON.parse(raw)
+  const entry = parsed.mcpServers?.['working-plane']
+  check(
+    'mcp.json 使用环境变量占位符且不落盘 token',
+    entry?.headers?.Authorization === 'Bearer ${WORKING_PLANE_MCP_TOKEN}' &&
+      !raw.includes(status.token),
+  )
+  check('mcp.json 保留用户原有 MCP 服务器', Boolean(parsed.mcpServers?.user))
+}
+check(
+  'agent dir 符号链接用户设置文件',
+  existsSync(path.join(state, 'data', 'pi-agent', 'settings.json')),
+)
+const gatePath = path.join(state, 'data', 'pi-extensions', 'working-plane-gate.ts')
+check(
+  '生成工具确认门扩展',
+  existsSync(gatePath) && readFileSync(gatePath, 'utf8').includes('tool_call'),
+)
+
+pushed.length = 0
+const agentSend1 = await backend.api['agent:send']({ text: '你好' }, app)
+check(
+  'agent:send 接受消息并返回 runId',
+  agentSend1.ok === true && typeof agentSend1.runId === 'string',
+  agentSend1,
+)
+const agentDone1 = await waitFor(() => agentEvent(agentSend1.runId, 'done'))
+const agentEvents1 = eventsFor(agentSend1.runId)
+check(
+  'agent:event 流式推送 delta 文本',
+  agentEvents1.some((event) => event.kind === 'delta' && event.text === '你好，') &&
+    agentEvents1.some((event) => event.kind === 'delta' && event.text === '我是 pi'),
+  agentEvents1.map((event) => event.kind),
+)
+check(
+  'agent:done 汇总文本、会话与工具步骤',
+  agentDone1.payload?.text === '你好，我是 pi' &&
+    agentDone1.payload?.sessionId === 'fake-session-1' &&
+    agentDone1.payload?.tools?.length === 2,
+  agentDone1.payload,
+)
+const fakeRecord = JSON.parse(readFileSync(fakeRecordPath, 'utf8'))
+check(
+  'pi 以 rpc 模式带 agent-dir 与确认扩展启动',
+  fakeRecord.argv.includes('--mode') &&
+    fakeRecord.argv.includes('rpc') &&
+    fakeRecord.argv.includes('--agent-dir') &&
+    fakeRecord.argv.includes('--extension') &&
+    fakeRecord.argv.includes('--name'),
+  fakeRecord.argv,
+)
+check(
+  'token 只通过子进程环境变量注入',
+  fakeRecord.hasToken === true && fakeRecord.tokenLength === status.token.length,
+  { hasToken: fakeRecord.hasToken, tokenLength: fakeRecord.tokenLength },
+)
+const agentRunning = await backend.api['agent:info']({}, app)
+check(
+  'agent:info 反映运行中与恢复的会话',
+  agentRunning.running === true &&
+    agentRunning.sessionId === 'fake-session-1' &&
+    typeof agentRunning.lastAt === 'string',
+  { running: agentRunning.running, sessionId: agentRunning.sessionId },
+)
+
+pushed.length = 0
+const confirmSend = await backend.api['agent:send']({ text: 'need confirm' }, app)
+const confirmPerm = await waitFor(() => agentEvent(confirmSend.runId, 'permission'))
+check(
+  '确认事件带 requestId、标题与参数摘要',
+  confirmPerm.payload?.requestId === 'perm-1' &&
+    confirmPerm.payload?.title.includes('bash') &&
+    confirmPerm.payload?.message.includes('echo hello'),
+  confirmPerm.payload,
+)
+const responded = await backend.api['agent:respond']({ requestId: 'perm-1', allow: true }, app)
+const confirmDone = await waitFor(() => agentEvent(confirmSend.runId, 'done'))
+check(
+  '允许后 pi 继续并完成',
+  responded.ok === true && confirmDone.payload?.text === '已允许',
+  confirmDone.payload,
+)
+
+pushed.length = 0
+const slowSend = await backend.api['agent:send']({ text: 'slow' }, app)
+await waitFor(() =>
+  pushed.some(
+    (item) =>
+      item.channel === 'agent:event' &&
+      item.payload?.runId === slowSend.runId &&
+      item.payload?.kind === 'delta' &&
+      item.payload?.text === '思考中',
+  ),
+)
+const stopped = await backend.api['agent:stop']({}, app)
+const stopError = pushed.find(
+  (item) =>
+    item.channel === 'agent:event' &&
+    item.payload?.runId === slowSend.runId &&
+    item.payload?.kind === 'error',
+)
+check(
+  'agent:stop 中断运行并上报已停止',
+  stopped.ok === true && stopError?.payload?.message === '已停止',
+  stopError?.payload,
+)
+
+const setPrefs = await backend.api['agent:set']({ policy: 'read', model: 'test/model-x' }, app)
+check(
+  'agent:set 更新权限与模型',
+  setPrefs.policy === 'read' && setPrefs.model === 'test/model-x',
+  { policy: setPrefs.policy, model: setPrefs.model },
+)
+pushed.length = 0
+const readSend = await backend.api['agent:send']({ text: 'read only check' }, app)
+const readDone = await waitFor(() => agentEvent(readSend.runId, 'done'))
+check('只读档位正常完成', readDone.payload?.text === '只读模式', readDone.payload)
+const readRecord = JSON.parse(readFileSync(fakeRecordPath, 'utf8'))
+check(
+  '重启后应用只读白名单、模型并恢复会话',
+  readRecord.argv.includes('--tools') &&
+    readRecord.argv.includes('read,grep,find,ls') &&
+    readRecord.argv.includes('--model') &&
+    readRecord.argv.includes('test/model-x') &&
+    readRecord.argv.includes('--session'),
+  readRecord.argv,
+)
+
+const reset = await backend.api['agent:reset']({}, app)
+const threads = await backend.api['agent:threads']({}, app)
+const resetInfo = await backend.api['agent:info']({}, app)
+check(
+  'agent:reset 清空会话指针并结束进程',
+  reset.ok === true &&
+    threads.thread === null &&
+    resetInfo.sessionId === null &&
+    resetInfo.running === false,
+  { thread: threads.thread, running: resetInfo.running },
+)
+const emptySend = await backend.api['agent:send']({ text: '   ' }, app)
+check('agent:send 拒绝空消息', emptySend.ok === false && typeof emptySend.error === 'string')
 
 // —— 切换工作区 ——
 const secondRoot = path.join(state, 'home', 'SecondWorkspace')

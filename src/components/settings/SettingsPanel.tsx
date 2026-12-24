@@ -12,6 +12,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { uiActions, type SettingsSectionId } from '@/store/uiSlice'
 import { AgentSettings } from './AgentSettings'
 import { AppearanceSettings } from './AppearanceSettings'
+import { ResidentAgentSettings } from './ResidentAgentSettings'
 import { SettingsNav } from './SettingsNav'
 import { SETTINGS_SECTIONS } from './registry'
 import { WorkspaceSettings } from './WorkspaceSettings'
@@ -25,6 +26,8 @@ function SectionContent({ id }: { id: SettingsSectionId }) {
       return <WorkspaceSettings />
     case 'agent':
       return <AgentSettings />
+    case 'resident':
+      return <ResidentAgentSettings />
   }
 }
 

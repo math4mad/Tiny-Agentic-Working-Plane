@@ -20,3 +20,19 @@ export async function callBackend<T>(method: string, params?: unknown): Promise<
   if (!bridge) return null
   return bridge.call<T>(method, params)
 }
+
+/**
+ * 订阅后端推送的事件；浏览器预览或运行时不支持事件桥时返回空取消函数。
+ */
+export function onBackendEvent(
+  event: string,
+  handler: (payload: unknown) => void,
+): () => void {
+  if (!bridge || typeof bridge.on !== 'function') return () => undefined
+  try {
+    const dispose = bridge.on(event, handler)
+    return typeof dispose === 'function' ? dispose : () => undefined
+  } catch {
+    return () => undefined
+  }
+}

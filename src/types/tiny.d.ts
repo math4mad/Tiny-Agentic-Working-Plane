@@ -5,6 +5,8 @@
  */
 export interface TinyApiBridge {
   call<T>(method: string, params?: unknown): Promise<T>
+  /** 监听后端通过 `app.push(channel, payload)` 推送的事件，返回取消订阅函数。 */
+  on(event: string, handler: (payload: unknown) => void): () => void
 }
 
 declare global {

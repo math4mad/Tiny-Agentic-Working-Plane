@@ -20,7 +20,7 @@ export type TextScale = 'default' | 'large' | 'xlarge'
 export type ContrastPreference = 'standard' | 'high'
 
 /** 设置面板的分区 id；新增配置分区时在这里扩展。 */
-export type SettingsSectionId = 'appearance' | 'workspace' | 'agent'
+export type SettingsSectionId = 'appearance' | 'workspace' | 'agent' | 'resident'
 
 /** Redux 中 `ui` 切片的形状。 */
 export interface UiState {

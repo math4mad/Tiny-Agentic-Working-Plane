@@ -2,6 +2,8 @@ import { configureStore } from '@reduxjs/toolkit'
 import createSagaMiddleware from 'redux-saga'
 import { activityReducer } from './activitySlice'
 import { activitySaga } from './activitySaga'
+import { agentReducer } from './agentSlice'
+import { agentSaga } from './agentSaga'
 import { todoReducer } from './todoSlice'
 import { todoSaga } from './todoSaga'
 import { uiReducer } from './uiSlice'
@@ -21,12 +23,14 @@ export const store = configureStore({
     todo: todoReducer,
     activity: activityReducer,
     workspace: workspaceReducer,
+    agent: agentReducer,
   },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(sagaMiddleware),
 })
 
 sagaMiddleware.run(todoSaga)
 sagaMiddleware.run(activitySaga)
+sagaMiddleware.run(agentSaga)
 
 // 只在 workspace 引用变化时落盘，避免每次任务更新都重复序列化。
 let lastWorkspace = store.getState().workspace

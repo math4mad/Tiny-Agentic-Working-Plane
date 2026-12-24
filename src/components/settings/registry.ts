@@ -1,7 +1,7 @@
 /**
  * 设置面板的分区注册表：导航与搜索都从这里读取，新增分区只需追加一项。
  */
-import { MonitorCog, Plug, Settings2, type LucideIcon } from 'lucide-react'
+import { Bot, MonitorCog, Plug, Settings2, type LucideIcon } from 'lucide-react'
 import type { SettingsSectionId } from '@/store/uiSlice'
 
 /** 设置分区的分组 id。 */
@@ -56,6 +56,14 @@ export const SETTINGS_SECTIONS: ReadonlyArray<SettingsSectionDef> = [
     hint: 'MCP 状态、调用统计与客户端配置',
     icon: Plug,
     keywords: ['MCP', 'Agent', '连接', '工具', '配置', '调用'],
+  },
+  {
+    id: 'resident',
+    label: '常驻 Agent',
+    group: 'integration',
+    hint: 'pi 常驻助手、权限档位与模型',
+    icon: Bot,
+    keywords: ['pi', '常驻', '助手', '对话', '权限', '模型', 'Agent', 'resident'],
   },
 ]
 

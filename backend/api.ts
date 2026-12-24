@@ -15,6 +15,15 @@ import type {
 } from '../src/shared/activityApi'
 import { ACTIVITY_API } from '../src/shared/activityApi'
 import type {
+  AgentInfo,
+  AgentOkResult,
+  AgentSendInput,
+  AgentSendResult,
+  AgentSetInput,
+  AgentThreadsResult,
+} from '../src/shared/agent'
+import { AGENT_API } from '../src/shared/agent'
+import type {
   ContextResult,
   ResearchCreateInput,
   ResearchCreateResult,
@@ -45,6 +54,7 @@ import type {
 import { TASK_API } from '../src/shared/taskApi'
 import type { Actor } from '../src/domain/activity'
 import * as activityService from './activity'
+import * as agentService from './agentService'
 import { rebuildContextMap } from './contextMap'
 import { mcpStatus } from './mcpService'
 import { createResearch, listResearch, readResearchBody } from './research'
@@ -229,4 +239,27 @@ export const api: Record<string, TinyApiHandler> = {
   [REPO_API.readme]: async (): Promise<ReadmeResult> => readReadme(),
 
   [TASK_API.mcpStatus]: (): unknown => mcpStatus(),
+
+  [AGENT_API.info]: async (_payload, app): Promise<AgentInfo> => agentService.agentInfo(app),
+
+  [AGENT_API.send]: async (payload, app): Promise<AgentSendResult> => {
+    const input = asRecord(payload) as unknown as AgentSendInput
+    return agentService.agentSend(app, { text: input.text })
+  },
+
+  [AGENT_API.respond]: (payload): AgentOkResult => {
+    const input = asRecord(payload) as unknown as { requestId?: unknown; allow?: unknown }
+    return agentService.agentRespond(input)
+  },
+
+  [AGENT_API.stop]: (): AgentOkResult => agentService.agentStop(),
+
+  [AGENT_API.reset]: (): AgentOkResult => agentService.agentReset(),
+
+  [AGENT_API.set]: async (payload, app): Promise<AgentInfo> => {
+    const input = asRecord(payload) as unknown as AgentSetInput
+    return agentService.agentSet(app, input)
+  },
+
+  [AGENT_API.threads]: (): AgentThreadsResult => agentService.agentThreads(),
 }

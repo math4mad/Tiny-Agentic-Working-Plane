@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { AgentStatus } from '@/components/AgentStatus'
+import { ResidentAgentLauncher } from '@/components/agent/ResidentAgentLauncher'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { WorkspaceDialog, type WorkspaceDialogMode } from '@/components/WorkspaceDialog'
 import { todayIso } from '@/domain/date'
@@ -263,6 +264,7 @@ export function Sidebar() {
       <AgentStatus />
 
       <div className="flex flex-col gap-0.5 border-t border-sidebar-border p-2">
+        <ResidentAgentLauncher />
         <button
           type="button"
           onClick={() => dispatch(uiActions.settingsOpened())}
