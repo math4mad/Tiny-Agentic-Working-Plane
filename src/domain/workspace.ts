@@ -87,7 +87,7 @@ export function summarizeProject(tasks: readonly Task[], now: Date = new Date())
     const isPending = task.status !== 'completed' && task.bucket === 'pending'
     if (isPending) pending += 1
     if (task.status === 'open' && !isPending) todo += 1
-    if (task.status === 'in_progress') inProgress += 1
+    if (task.status === 'in_progress' && !isPending) inProgress += 1
     if (task.status === 'completed') done += 1
     if (isOverdue(task, now)) overdue += 1
     if (task.priority === 'high' && task.status !== 'completed' && !isPending) highPriority += 1

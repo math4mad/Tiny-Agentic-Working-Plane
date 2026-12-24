@@ -72,15 +72,17 @@ export interface TaskPatch {
 
 /** 用草稿和当前时间构造一个完整任务；这是唯一允许创建 Task 字面量的地方。 */
 export function makeTask(id: TaskId, draft: TaskDraft, now: Date = new Date()): Task {
+  const bucket = draft.bucket ?? 'inbox'
   return {
     id,
     title: draft.title.trim(),
     notes: draft.notes?.trim() ?? '',
-    bucket: draft.bucket ?? 'inbox',
+    bucket,
     status: 'open',
     priority: draft.priority ?? 'medium',
     projectId: draft.projectId ?? null,
-    dueDate: draft.dueDate ?? null,
+    // Pending 暂缓任务不安排日期：统一在领域层归一化，外部 API / MCP 写入同样生效。
+    dueDate: bucket === 'pending' ? null : (draft.dueDate ?? null),
     tags: draft.tags ?? [],
     pinned: draft.pinned ?? false,
     createdAt: now.toISOString(),
@@ -96,9 +98,11 @@ export function applyTaskPatch(task: Task, patch: TaskPatch, now: Date = new Dat
     Object.entries(patch).filter(([, value]) => value !== undefined),
   ) as TaskPatch
   const next: Task = { ...task, ...defined }
-  if (!patch.status || patch.status === task.status) return next
+  // 移入（或更新后处于）Pending 时强制清空到期日，避免旧日期残留并在移出后复活。
+  const normalized: Task = next.bucket === 'pending' ? { ...next, dueDate: null } : next
+  if (!patch.status || patch.status === task.status) return normalized
   return {
-    ...next,
+    ...normalized,
     completedAt: patch.status === 'completed' ? now.toISOString() : null,
   }
 }

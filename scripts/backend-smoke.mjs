@@ -127,6 +127,26 @@ await build({
   logLevel: 'warning',
 })
 
+// 同时打包纯领域模块，用于前端摘要 / Pending 归一化 / 页签纯函数断言。
+const domainOutfile = path.join(root, 'domain.mjs')
+await build({
+  stdin: {
+    contents: [
+      "export { summarizeProject } from './src/domain/workspace'",
+      "export { makeTask, applyTaskPatch } from './src/domain/task'",
+      "export { validateTaskDraft } from './src/domain/validation'",
+      "export { normalizeProjectTabs, moveProjectTab, reorderProjectTabs } from './src/domain/projectTabs'",
+    ].join('\n'),
+    resolveDir: path.join(import.meta.dirname, '..'),
+  },
+  bundle: true,
+  platform: 'neutral',
+  format: 'esm',
+  mainFields: ['module', 'main'],
+  outfile: domainOutfile,
+  logLevel: 'warning',
+})
+
 /** 捕获 tjs.serve 注册的 fetch 处理器，让 smoke 能直接发请求。 */
 let serverFetch = null
 /** 按启动顺序记录所有本地服务（docs → mcp），供各自测试调用。 */
@@ -249,6 +269,64 @@ const check = (label, ok, extra) => {
 }
 
 const backend = await import(pathToFileURL(outfile).href)
+const domain = await import(pathToFileURL(domainOutfile).href)
+
+// —— 纯领域断言：摘要口径、Pending 日期归一化、页签纯函数 ——
+{
+  const now = new Date()
+  const pendingOpen = domain.makeTask('p1', { title: 'pending open', bucket: 'pending' }, now)
+  const pendingDoing = {
+    ...domain.makeTask('p2', { title: 'pending doing', bucket: 'pending' }, now),
+    status: 'in_progress',
+  }
+  const summary = domain.summarizeProject([pendingOpen, pendingDoing], now)
+  check(
+    '摘要不把 pending + in_progress 重复计入进行中',
+    summary.pending === 2 && summary.inProgress === 0 && summary.todo === 0,
+    summary,
+  )
+
+  const dated = domain.makeTask(
+    'd1',
+    { title: 'dated', bucket: 'inbox', dueDate: '2026-12-25' },
+    now,
+  )
+  const moved = domain.applyTaskPatch(dated, { bucket: 'pending' }, now)
+  check(
+    'applyTaskPatch 移入 pending 强制清空 dueDate',
+    moved.bucket === 'pending' && moved.dueDate === null,
+  )
+  const createdPending = domain.makeTask(
+    'd2',
+    { title: 'pending dated', bucket: 'pending', dueDate: '2026-12-31' },
+    now,
+  )
+  check('makeTask 创建 pending 强制清空 dueDate', createdPending.dueDate === null)
+  const validated = domain.validateTaskDraft({
+    title: 'pending dated',
+    bucket: 'pending',
+    dueDate: '2026-12-31',
+  })
+  check(
+    'validateTaskDraft 归一化 pending 的 dueDate 为 null',
+    validated._tag === 'Right' && validated.right.dueDate === null,
+  )
+
+  check(
+    'normalizeProjectTabs 清洗重复 / 非法项',
+    JSON.stringify(domain.normalizeProjectTabs(['board', 'board', 'nope', 'overview'])) ===
+      '["board","overview"]' &&
+      domain.normalizeProjectTabs([]) === null &&
+      domain.normalizeProjectTabs('bad') === null,
+  )
+  check(
+    'moveProjectTab / reorderProjectTabs 重排正确',
+    JSON.stringify(domain.moveProjectTab(['overview', 'board', 'list'], 'list', -1)) ===
+      '["overview","list","board"]' &&
+      JSON.stringify(domain.reorderProjectTabs(['overview', 'board', 'list'], 'list', 'overview')) ===
+        '["list","overview","board"]',
+  )
+}
 
 check('main.ts 导出 api 与生命周期钩子', ['api', 'init', 'onQuit', 'onBeforeQuit'].every((key) => key in backend))
 check(
@@ -389,10 +467,13 @@ check('init 后任务集合为空', Array.isArray(empty.tasks) && empty.tasks.le
 
 // —— Pending 暂缓归属清单 ——
 const pendingDraft = await backend.api['tasks:create'](
-  { draft: { title: '暂缓提案', bucket: 'pending' } },
+  { draft: { title: '暂缓提案', bucket: 'pending', dueDate: '2026-12-31' } },
   app,
 )
-check('tasks:create 支持 pending 归属', pendingDraft.task?.bucket === 'pending')
+check(
+  'tasks:create 支持 pending 归属并清空 dueDate',
+  pendingDraft.task?.bucket === 'pending' && pendingDraft.task?.dueDate === null,
+)
 const pendingListed = await backend.api['tasks:list']({ view: 'pending' }, app)
 check(
   'tasks:list 支持 pending 视图',
@@ -401,6 +482,20 @@ check(
 const pendingNotToday = await backend.api['tasks:list']({ view: 'inbox' }, app)
 check('pending 任务不出现在收件箱视图', pendingNotToday.tasks.length === 0)
 await backend.api['tasks:delete']({ id: pendingDraft.task.id }, app)
+
+const datedForPending = await backend.api['tasks:create'](
+  { draft: { title: '带日期待暂缓', dueDate: '2026-12-25' } },
+  app,
+)
+const movedViaApi = await backend.api['tasks:update'](
+  { id: datedForPending.task.id, patch: { bucket: 'pending' } },
+  app,
+)
+check(
+  'tasks:update 移入 pending 清空 dueDate',
+  movedViaApi.task?.bucket === 'pending' && movedViaApi.task?.dueDate === null,
+)
+await backend.api['tasks:delete']({ id: datedForPending.task.id }, app)
 
 const created = await backend.api['tasks:create']({ draft: { title: '写回证据链', tags: ['evidence'] } }, app)
 check('tasks:create 返回新任务', created.task?.title === '写回证据链' && created.task.status === 'open')
@@ -517,6 +612,30 @@ check('未知工具返回 isError', badTool.body.result?.isError === true)
 
 const afterDelete = await backend.api['tasks:list']({}, app)
 check('MCP 写入对页面 API 可见', afterDelete.tasks.length === 1)
+
+// MCP update_task 移入 Pending 也应由领域层清空 dueDate。
+const mcpDated = await rpc({
+  jsonrpc: '2.0',
+  id: 11,
+  method: 'tools/call',
+  params: {
+    name: 'create_task',
+    arguments: { title: 'MCP 带日期待暂缓', dueDate: '2026-12-31' },
+  },
+})
+const mcpDatedTask = mcpDated.body.result?.structuredContent?.task
+const mcpPendingUpdate = await rpc({
+  jsonrpc: '2.0',
+  id: 12,
+  method: 'tools/call',
+  params: { name: 'update_task', arguments: { id: mcpDatedTask?.id, bucket: 'pending' } },
+})
+const mcpPendingTask = mcpPendingUpdate.body.result?.structuredContent?.task
+check(
+  'MCP update_task 移入 pending 清空 dueDate',
+  mcpPendingTask?.bucket === 'pending' && mcpPendingTask?.dueDate === null,
+)
+await backend.api['tasks:delete']({ id: mcpDatedTask.id }, app)
 
 const onDisk = JSON.parse(readFileSync(path.join(workspaceData, 'tasks.json'), 'utf8'))
 check('tasks.json 与 API 状态一致', onDisk.length === 1 && onDisk[0].status === 'completed')

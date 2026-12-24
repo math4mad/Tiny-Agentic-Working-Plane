@@ -36,4 +36,18 @@
 
 ---
 
+## 评审修复（第二轮）
+
+对应任务 `workingplane://workspace/workspace-local/task/11653cf4db092630e851fa9a5b83dec4`，处理 Lola 复核评审 `Review/b22b90fc10db02381f9206dabf40579c.md` 提出的 3 个问题：
+
+1. **P2 `summarizeProject` 将 Pending + `in_progress` 任务重复计入进行中**：[workspace.ts](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/domain/workspace.ts) 的 `inProgress` 同样加上 `!isPending`，与活跃看板 / List 口径一致。
+2. **P2 领域层 / API / MCP 移入 Pending 未清空 `dueDate`**：[task.ts](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/domain/task.ts) 的 `makeTask` 与 `applyTaskPatch`、[validation.ts](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/domain/validation.ts) 的 `validateTaskDraft` 统一将 Pending 任务的 `dueDate` 归一化为 `null`，使前端与 API / MCP 写入行为一致；报告 §2.1 的拖拽描述同步改为 Pointer Events 实现。
+3. **P2 `pointercancel` 后吞掉下一次点击**：[ProjectTabBar.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/ProjectTabBar.tsx) 仅在 `drag.moved && !cancelled` 时设置 `suppressClickRef`。
+
+补充测试：页签重排逻辑抽为纯函数 `moveProjectTab` / `reorderProjectTabs`（[projectTabs.ts](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/domain/projectTabs.ts)），[backend-smoke.mjs](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/scripts/backend-smoke.mjs) 新增摘要口径、Pending 日期归一化（makeTask / validateTaskDraft / API / MCP）及页签清洗与重排断言。
+
+验证：`pnpm typecheck`、后端 `tsc`、`pnpm build`、`pnpm smoke:backend`（`BACKEND SMOKE OK`）通过。
+
+---
+
 返回 [Stage 11 主文档](./stage11.md)。

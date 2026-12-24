@@ -110,7 +110,7 @@ export function validateTaskDraft(
     bucket,
     priority,
     projectId,
-    dueDate,
+    dueDate: bucket === 'pending' ? null : dueDate,
     tags,
     pinned,
   }

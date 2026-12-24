@@ -159,9 +159,9 @@ export function ProjectTabBar({
     } catch {
       // 指针未捕获时忽略释放失败。
     }
-    if (drag.moved) {
+    if (drag.moved && !cancelled) {
       suppressClickRef.current = id
-      const target = cancelled ? null : targetAt(event.clientX)
+      const target = targetAt(event.clientX)
       if (target !== null && target !== id) onReorder(id, target)
     }
     setDraggedId(null)

@@ -44,3 +44,34 @@ export function normalizeProjectTabs(value: unknown): ProjectTabId[] | null {
   }
   return tabs.length > 0 ? tabs : null
 }
+
+/** 把页签向前 / 向后移动一位；越界或未命中时返回原顺序副本。 */
+export function moveProjectTab(
+  tabs: readonly ProjectTabId[],
+  id: ProjectTabId,
+  offset: -1 | 1,
+): ProjectTabId[] {
+  const from = tabs.indexOf(id)
+  const to = from + offset
+  if (from < 0 || to < 0 || to >= tabs.length) return [...tabs]
+  const next = [...tabs]
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}
+
+/** 把 `fromId` 拖动到 `toId` 所在位置；未命中或相同 id 时返回原顺序副本。 */
+export function reorderProjectTabs(
+  tabs: readonly ProjectTabId[],
+  fromId: ProjectTabId,
+  toId: ProjectTabId,
+): ProjectTabId[] {
+  if (fromId === toId) return [...tabs]
+  const from = tabs.indexOf(fromId)
+  const to = tabs.indexOf(toId)
+  if (from < 0 || to < 0) return [...tabs]
+  const next = [...tabs]
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
+}

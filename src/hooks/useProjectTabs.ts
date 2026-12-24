@@ -4,7 +4,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   DEFAULT_PROJECT_TABS,
+  moveProjectTab,
   normalizeProjectTabs,
+  reorderProjectTabs,
   type ProjectTabId,
 } from '@/domain/projectTabs'
 
@@ -90,12 +92,8 @@ export function useProjectTabs(projectId: string): ProjectTabsState {
 
   const moveTab = useCallback(
     (id: ProjectTabId, offset: -1 | 1) => {
-      const from = tabs.indexOf(id)
-      const to = from + offset
-      if (from < 0 || to < 0 || to >= tabs.length) return
-      const next = [...tabs]
-      const [item] = next.splice(from, 1)
-      next.splice(to, 0, item)
+      const next = moveProjectTab(tabs, id, offset)
+      if (next.every((tab, index) => tab === tabs[index])) return
       commit(next)
     },
     [commit, tabs],
@@ -103,13 +101,8 @@ export function useProjectTabs(projectId: string): ProjectTabsState {
 
   const reorderTabs = useCallback(
     (fromId: ProjectTabId, toId: ProjectTabId) => {
-      if (fromId === toId) return
-      const from = tabs.indexOf(fromId)
-      const to = tabs.indexOf(toId)
-      if (from < 0 || to < 0) return
-      const next = [...tabs]
-      const [item] = next.splice(from, 1)
-      next.splice(to, 0, item)
+      const next = reorderProjectTabs(tabs, fromId, toId)
+      if (next.every((tab, index) => tab === tabs[index])) return
       commit(next)
     },
     [commit, tabs],
