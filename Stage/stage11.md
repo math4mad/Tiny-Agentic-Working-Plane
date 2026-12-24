@@ -216,3 +216,25 @@
 - **Strands TypeScript SDK / Harness 不能直接引入 TinyJS 后端**：按 TinyJS esbuild neutral 参数打包，`@strands-agents/sdk@1.30.0` 的 `Agent` 产生 50 条错误（AWS SDK / Smithy、`session/file-storage.js` 的 `fs`/`path`、MCP Node 配置等）；`@strands-agents/harness@0.8.0` 的 `createHarness` 产生 191 条错误（110 个文件，含 AWS/Anthropic Bedrock、OpenTelemetry Node、tsx/esbuild 等）。即使 browser platform + 外置 Node 模块勉强打包，在 txiki.js 26.11.0 加载仍因模块顶层 `new Intl.ListFormat(...)` 报 `ReferenceError: Intl is not defined`（txiki 无 Intl）。
 - **工具生态丰富，但多数与 Agent / Sandbox / Node 绑定**：`tool()` 自定义工具（Zod/JSON Schema、异步/流式回调）、Vended tools（read/write/edit/bash/shell/http-request/web-fetch/notebook/sleep/handoff/stop/python-repl/mcp-router/subagent/swarm/graph 等）、MCP、HITL/Cedar 审批、Session 快照、多 Agent 编排值得借鉴。实测仅 `read/write/edit/http-request/sleep/handoff/stop/makeShell/makePythonRepl/makeMcpRouter` 可单独 neutral 打包（read/write/edit/shell 还依赖 Strands Sandbox）；`bash`、`file-editor`、`notebook`、`web-fetch`、`subagent/swarm/graph`、`programmatic-tool-caller`、`HumanInTheLoop`、`Cedar` 等打包失败。`OpenAIModel` 单独可打包 0.57 MiB 并在 txiki 构造，但只是模型适配器。
 - **推荐**：保持现有 `pi --mode rpc` 主链路；轻量内置 Agent 走 `pi-agent-core` + `pi-ai` 并参考 Strands 工具/审批/会话设计；若必须使用 Strands 原生能力（Cedar、Swarm/Graph、Harness 内置工具等），采用 Node sidecar 子进程/本地服务，不直接 import 进 txiki。
+
+---
+
+## 调整：Project 视图引入 Chat 页面
+
+对应任务 `workingplane://workspace/workspace-local/task/1e261fd1dcd12460c9f5a8ec846c4a96`（Project 视图引入Chat 页面）。按任务要求从 `main` 创建分支 **`feat/project-chat-view`** 尝试新界面；pi agent 后端、RPC 协议与 Redux agent 状态动作均保持不变，只新增 Project Chat 页签界面。
+
+### 界面结构
+
+- [ProjectPage.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/routes/ProjectPage.tsx)：页签栏在 Overview 后新增 **Chat 对话**（`?tab=chat`），渲染 `ProjectChatPanel`，保留既有页签动画与其余页签行为。
+- [ProjectChatPanel.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/ProjectChatPanel.tsx)：整体为「中间 Chat / Session + 右侧 Proposals / Tasks + 底部状态条」的 IDE 式布局：
+  - 中间顶部显示 pi 策略、运行状态、刷新 / 新会话 / 设置按钮；
+  - 消息流复用 `AgentMessageItem`，空状态给快捷提问，日期分隔线与自动滚动保持原有体验；
+  - 工具确认门与提示复用现有 `agentSlice` 的 `permission` / `notice` / `infoError` 状态；底部 `ChatTerminalPanel` 把 pi 状态与工具步骤转成 `Terminal / Logs` 终端日志（支持复制与折叠）；
+  - 右侧 [ChatTaskRail.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/chat/ChatTaskRail.tsx)：环境状态条（git 分支 / pi 版本 / Sync）、`Proposals / Tasks` 标签、可拖拽任务卡（状态、优先级、标签与进度）、添加任务到对话按钮；右上悬浮 [ProposalPopover.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/chat/ProposalPopover.tsx)，分 **Problem / Context / Deliverables & Acceptance** 三块展示当前任务。
+  - [ChatComposer.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/chat/ChatComposer.tsx)：大圆角虚线拖拽投放区，含 `Repo: 项目名`、`Docs`、已关联任务 chip 与 `+ Add`；支持拖入任务卡（`text/task-id`）或点击任务卡 `+` 关联，聚焦高亮输入框并显示「拖入即可开始任务」提示；发送时把关联任务标题、URI 与状态拼进消息，仍调用 `agentActions.sendRequested`；运行中可停止，浏览器端保持禁用并提示仅桌面端可用。
+  - [ChatPermissionCard.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/chat/ChatPermissionCard.tsx)：复用允许 / 拒绝确认门交互。
+
+### 验证
+
+- `pnpm typecheck`、`pnpm build` 通过（仅既有 chunk 体积提示）。
+- 浏览器预览在 1280×800 与 1180×760 下实测 Chat 页签布局正常、无控制台报错；用临时任务 / 消息数据验证了消息流、Proposal 浮层展开/收起、`Proposals / Tasks` 切换、点击添加任务与拖拽任务卡到投放区（chip 出现）、Terminal 折叠；测试后已恢复 localStorage 原数据。

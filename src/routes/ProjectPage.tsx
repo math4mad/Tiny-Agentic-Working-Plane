@@ -1,5 +1,5 @@
 /**
- * 项目主页：摘要指标 + 页签（总览 / 看板 / 列表 / TimeLine / Stage / Git Tree / Research）。
+ * 项目主页：摘要指标 + 页签（总览 / Chat / 看板 / 列表 / TimeLine / Stage / Git Tree / Research）。
  */
 import { useState, type DragEvent, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Link2,
   List,
+  MessageSquare,
   MoreHorizontal,
   Pin,
   Plus,
@@ -24,6 +25,7 @@ import {
 import { TaskContextMenu } from '@/components/TaskContextMenu'
 import { TaskDetail } from '@/components/TaskDetail'
 import { GitTreePanel } from '@/components/project/GitTreePanel'
+import { ProjectChatPanel } from '@/components/project/ProjectChatPanel'
 import { ProjectListPanel } from '@/components/project/ProjectListPanel'
 import { ReadmePanel, TimelinePanel } from '@/components/project/ProjectPanels'
 import { ResearchPanel } from '@/components/project/ResearchPanel'
@@ -67,6 +69,7 @@ const COLUMNS: Array<{ status: TaskStatus; label: string }> = [
 /** 项目视图页签；样式与 Tiny-Todo 的页签栏一致，带图标与下划线高亮。 */
 const TABS: ReadonlyArray<{ id: string; label: string; icon: LucideIcon }> = [
   { id: 'overview', label: 'Overview 项目总览', icon: LayoutDashboard },
+  { id: 'chat', label: 'Chat 对话', icon: MessageSquare },
   { id: 'board', label: 'Board 看板', icon: SquareKanban },
   { id: 'list', label: 'List 列表', icon: List },
   { id: 'timeline', label: 'TimeLine', icon: ScrollText },
@@ -76,7 +79,15 @@ const TABS: ReadonlyArray<{ id: string; label: string; icon: LucideIcon }> = [
 ]
 
 /** 页签 id。 */
-type TabId = 'overview' | 'board' | 'list' | 'timeline' | 'stage' | 'git' | 'research'
+type TabId =
+  | 'overview'
+  | 'chat'
+  | 'board'
+  | 'list'
+  | 'timeline'
+  | 'stage'
+  | 'git'
+  | 'research'
 
 /** 已完成列默认只渲染最近的 20 张卡片，避免大量完成项拖慢看板。 */
 const DONE_PREVIEW = 20
@@ -535,6 +546,13 @@ export function ProjectPage() {
           >
             {tab === 'overview' ? (
               <ReadmePanel />
+            ) : tab === 'chat' ? (
+              <ProjectChatPanel
+                project={project}
+                areaName={area?.name ?? '未分组'}
+                tasks={projectTasks}
+                onSwitchBoard={() => switchTab('board')}
+              />
             ) : tab === 'timeline' ? (
               <TimelinePanel />
             ) : tab === 'stage' ? (
