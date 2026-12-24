@@ -125,3 +125,12 @@
 - `pnpm build`：通过（仅既有 chunk 体积提示）。
 - `pnpm smoke:backend`：`BACKEND SMOKE OK`。新增假 `pi` CLI 覆盖：`agent:info` 探测版本 / 凭证 / 内部 MCP、运行时 `mcp.json` 占位符不落盘 token、用户设置符号链接、确认门扩展生成、流式 `delta` 与工具步骤、`done` 汇总会话、确认门 `permission` → `respond` 允许后继续、`stop` 中断上报、`set` 切换只读 / 模型后重启并恢复会话、`reset` 清空会话指针、空消息拒绝。
 - 未在桌面端用真实模型跑完整对话（需本机 pi 登录凭证）；运行时与协议路径已由 smoke 桩覆盖。
+
+---
+
+## 后续调整：项目标题区更紧凑
+
+对应任务 `workingplane://workspace/workspace-local/task/2a409b9983cf4484f6d545f7c3a6ddea`（Project 视图 标题部分更紧凑一点）。
+
+- [ProjectPage.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/routes/ProjectPage.tsx)：把原先分离的「返回今天」「标题 + 副标题」「指标」「标签」四块合并为两行——第一行依次为返回按钮、进度环、项目名、区域 / 描述与任务总数；第二行横向排列指标与标签徽标（带竖线分隔）；顶部内边距 `pt-6` 收紧为 `pt-3`、指标字号 15px 改为 13.5px、页签高度 `h-9` 改为 `h-8`，为下方内容释放约两行高度。
+- 验证：`pnpm typecheck`、`pnpm build` 通过；浏览器预览确认标题区收敛为两行，无运行时报错。

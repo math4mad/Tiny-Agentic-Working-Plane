@@ -312,7 +312,7 @@ function Stat({ label, value, accent }: { label: string; value: number; accent?:
   return (
     <span className="flex items-baseline gap-1">
       <span
-        className={cn('text-[15px] font-semibold tabular-nums', accent ?? 'text-foreground')}
+        className={cn('text-[13.5px] font-semibold tabular-nums', accent ?? 'text-foreground')}
       >
         {value}
       </span>
@@ -414,58 +414,61 @@ export function ProjectPage() {
   return (
     <div className="flex min-w-0 flex-1">
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="px-7 pt-6 pb-4">
-          <Link
-            to="/$view"
-            params={{ view: 'today' }}
-            search={{}}
-            className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground/80 hover:text-foreground"
-          >
-            <ArrowLeft className="size-3" />
-            返回今天
-          </Link>
-          <div className="mt-3 flex items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-2.5">
+        <header className="px-7 pt-3 pb-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Link
+              to="/$view"
+              params={{ view: 'today' }}
+              search={{}}
+              className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted-foreground/80 transition-colors hover:bg-accent/60 hover:text-foreground"
+            >
+              <ArrowLeft className="size-3" />
+              返回今天
+            </Link>
+            <span className="h-3.5 w-px shrink-0 bg-border/80" aria-hidden="true" />
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <ProgressRing value={summary.total === 0 ? 0 : summary.done / summary.total} />
-              <h1 className="truncate text-[22px] font-semibold tracking-[-0.01em]">
+              <h1 className="truncate text-[20px] font-semibold tracking-[-0.01em]">
                 {project.name}
               </h1>
+              <p className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">
+                {area?.name ?? '未分组'}
+                {project.description.length > 0 && ` · ${project.description}`}
+              </p>
             </div>
-            <span className="text-[12px] text-muted-foreground tabular-nums">
+            <span className="shrink-0 text-[11.5px] text-muted-foreground tabular-nums">
               {summary.total} 项任务
             </span>
           </div>
-          <p className="mt-1 pl-8 text-[12.5px] text-muted-foreground">
-            {area?.name ?? '未分组'}
-            {project.description.length > 0 && ` · ${project.description}`}
-          </p>
-        </header>
 
-        <div className="flex items-center gap-5 px-7 pb-3 text-[11.5px] text-muted-foreground">
-          <Stat label="待办" value={summary.todo} />
-          <Stat label="进行中" value={summary.inProgress} accent="text-sky-600" />
-          <Stat label="已完成" value={summary.done} accent="text-emerald-600" />
-          <Stat
-            label="逾期 / 高优"
-            value={summary.overdue + summary.highPriority}
-            accent={summary.overdue > 0 ? 'text-destructive' : undefined}
-          />
-        </div>
-
-        {summary.tags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1 px-7 pb-3">
-            {summary.tags.map(({ tag, count }) => (
-              <Badge
-                key={tag}
-                variant="outline"
-                className="h-4.5 rounded-md border-border/80 px-1.5 text-[10.5px] font-normal text-muted-foreground"
-              >
-                {tag}
-                <span className="ml-0.5 text-muted-foreground/60">{count}</span>
-              </Badge>
-            ))}
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-muted-foreground">
+            <div className="flex items-center gap-4">
+              <Stat label="待办" value={summary.todo} />
+              <Stat label="进行中" value={summary.inProgress} accent="text-sky-600" />
+              <Stat label="已完成" value={summary.done} accent="text-emerald-600" />
+              <Stat
+                label="逾期 / 高优"
+                value={summary.overdue + summary.highPriority}
+                accent={summary.overdue > 0 ? 'text-destructive' : undefined}
+              />
+            </div>
+            {summary.tags.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="mr-1 h-3 w-px bg-border/70" aria-hidden="true" />
+                {summary.tags.map(({ tag, count }) => (
+                  <Badge
+                    key={tag}
+                    variant="outline"
+                    className="h-4.5 rounded-md border-border/80 px-1.5 text-[10.5px] font-normal text-muted-foreground"
+                  >
+                    {tag}
+                    <span className="ml-0.5 text-muted-foreground/60">{count}</span>
+                  </Badge>
+                ))}
+              </div>
+            )}
           </div>
-        )}
+        </header>
 
         <div className="flex flex-wrap items-center gap-0.5 border-b border-border/70 px-5 pb-0">
           {TABS.map((item) => {
@@ -477,7 +480,7 @@ export function ProjectPage() {
                 type="button"
                 onClick={() => switchTab(item.id as TabId)}
                 className={cn(
-                  'inline-flex h-9 items-center gap-1.5 border-b-2 px-2.5 text-[12px] transition-colors',
+                  'inline-flex h-8 items-center gap-1.5 border-b-2 px-2.5 text-[12px] transition-colors',
                   active
                     ? 'border-primary font-medium text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground',
