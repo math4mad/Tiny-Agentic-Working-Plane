@@ -7,27 +7,26 @@ import {
   CalendarDays,
   CheckCircle2,
   Folder,
-  FolderCog,
   FolderPlus,
   Inbox,
   Layers,
   Plus,
+  Settings,
   Star,
   Archive,
   type LucideIcon,
 } from 'lucide-react'
 import { AgentStatus } from '@/components/AgentStatus'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { ThemeMenu } from '@/components/ThemeMenu'
 import { WorkspaceDialog, type WorkspaceDialogMode } from '@/components/WorkspaceDialog'
-import { WorkspaceSettingsDialog } from '@/components/WorkspaceSettingsDialog'
 import { todayIso } from '@/domain/date'
 import { DEFAULT_TAGS } from '@/domain/tags'
 import { VIEW_IDS, VIEW_META, isViewId, viewCounts, type ViewId } from '@/domain/views'
 import type { Project } from '@/domain/workspace'
 import { cn } from '@/lib/utils'
-import { useAppSelector } from '@/store/hooks'
+import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { selectAllTasks } from '@/store/todoSelectors'
+import { uiActions } from '@/store/uiSlice'
 import { selectAreas, selectProjects } from '@/store/workspaceSelectors'
 
 /** 视图图标映射；图标只是装饰，不参与语义。 */
@@ -132,8 +131,8 @@ export function Sidebar() {
   const projects = useAppSelector(selectProjects)
   const counts = viewCounts(tasks, todayIso())
   const navigate = useNavigate()
+  const dispatch = useAppDispatch()
   const [dialog, setDialog] = useState<WorkspaceDialogMode | null>(null)
-  const [workspaceOpen, setWorkspaceOpen] = useState(false)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const activeTag = useRouterState(
     { select: (state) => (state.location.search as { tag?: string }).tag ?? null },
@@ -171,11 +170,16 @@ export function Sidebar() {
 
   return (
     <aside className="flex w-59 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
-      <div className="px-4 pt-4 pb-2.5">
-        <p className="text-[11px] font-semibold tracking-[0.16em] text-muted-foreground/80 uppercase">
-          Working Plane
-        </p>
-        <p className="mt-1 text-[11px] text-muted-foreground/70">Human · Agent 协作工作台</p>
+      <div className="flex items-center gap-2.5 px-4 pt-4 pb-3">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+          <CheckCircle2 className="size-4.5" strokeWidth={2.4} />
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-[13.5px] leading-tight font-semibold">Working Plane</p>
+          <p className="mt-0.5 truncate text-[10.5px] text-muted-foreground/75">
+            Human · Agent 协作工作台
+          </p>
+        </div>
       </div>
 
       <ScrollArea className="min-h-0 flex-1 px-2">
@@ -261,16 +265,14 @@ export function Sidebar() {
       <div className="flex flex-col gap-0.5 border-t border-sidebar-border p-2">
         <button
           type="button"
-          onClick={() => setWorkspaceOpen(true)}
-          className="flex h-7 items-center gap-2 rounded-[7px] px-1.5 text-[12px] text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+          onClick={() => dispatch(uiActions.settingsOpened())}
+          className="flex h-8 items-center gap-2 rounded-[7px] px-1.5 text-[12px] text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
         >
-          <FolderCog className="size-3.5" strokeWidth={2.2} />
-          工作区
+          <Settings className="size-3.5" strokeWidth={2.2} />
+          设置
+          <span className="ml-auto text-[10px] text-muted-foreground/60">⌘,</span>
         </button>
-        <ThemeMenu />
       </div>
-
-      {workspaceOpen && <WorkspaceSettingsDialog onClose={() => setWorkspaceOpen(false)} />}
 
       {dialog !== null && (
         <WorkspaceDialog

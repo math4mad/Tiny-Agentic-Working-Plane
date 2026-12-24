@@ -4,12 +4,93 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Things 风格主题令牌：亮色为「近白纸张 + 近黑文字」，暗色为「近纯黑 + 亮色文字」，
- * 强调色统一为 Things Blue。所有组件只消费语义令牌，不直接写颜色值。
+ * 主题令牌：默认采用 Tiny-Todo 的「暖沙 Sand」配色（暖纸底 + 陶土强调色），
+ * 同时保留经典蓝、海洋、余烬三套可选调色板；所有组件只消费语义令牌。
  */
-:root {
+:root,
+:root[data-palette='sand'] {
   --radius: 0.625rem;
 
+  --background: oklch(0.9746 0.009 78.28);
+  --foreground: oklch(0.2432 0.012 67.21);
+  --card: oklch(0.9945 0.0057 84.57);
+  --card-foreground: oklch(0.2432 0.012 67.21);
+  --popover: oklch(0.9945 0.0057 84.57);
+  --popover-foreground: oklch(0.2432 0.012 67.21);
+  --primary: oklch(0.521 0.1386 42.89);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.952 0.012 80);
+  --secondary-foreground: oklch(0.3 0.015 67);
+  --muted: oklch(0.952 0.012 80);
+  --muted-foreground: oklch(0.5411 0.0241 71.91);
+  --accent: oklch(0.935 0.018 77);
+  --accent-foreground: oklch(0.28 0.015 67);
+  --destructive: oklch(0.5404 0.1765 28.56);
+  --border: oklch(0.3312 0.0544 68.12 / 0.11);
+  --input: oklch(0.3312 0.0544 68.12 / 0.17);
+  --ring: oklch(0.521 0.1386 42.89 / 0.42);
+
+  --sidebar: oklch(0.9401 0.0182 78.24);
+  --sidebar-foreground: oklch(0.3 0.015 67.21);
+  --sidebar-primary: oklch(0.521 0.1386 42.89);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.905 0.024 76);
+  --sidebar-accent-foreground: oklch(0.2432 0.012 67.21);
+  --sidebar-border: oklch(0.3312 0.0544 68.12 / 0.1);
+  --sidebar-ring: oklch(0.521 0.1386 42.89 / 0.42);
+
+  /* 侧栏每个智能视图的图标色，参照 Things 的多彩列表图标。 */
+  --list-inbox: oklch(0.62 0.19 255);
+  --list-today: oklch(0.78 0.16 82);
+  --list-upcoming: oklch(0.66 0.2 15);
+  --list-anytime: oklch(0.72 0.12 180);
+  --list-someday: oklch(0.68 0.08 70);
+  --list-logbook: oklch(0.7 0.15 150);
+  /* 到期旗标与「今天」计数徽标。 */
+  --flag: oklch(0.64 0.21 18);
+}
+
+.dark,
+.dark[data-palette='sand'] {
+  --background: oklch(0.1962 0.0101 52.87);
+  --foreground: oklch(0.9543 0.0136 78.26);
+  --card: oklch(0.2317 0.0133 61.9);
+  --card-foreground: oklch(0.9543 0.0136 78.26);
+  --popover: oklch(0.2317 0.0133 61.9);
+  --popover-foreground: oklch(0.9543 0.0136 78.26);
+  --primary: oklch(0.7273 0.1534 52.83);
+  --primary-foreground: oklch(0.1962 0.0101 52.87);
+  --secondary: oklch(0.265 0.014 58);
+  --secondary-foreground: oklch(0.93 0.012 74);
+  --muted: oklch(0.265 0.014 58);
+  --muted-foreground: oklch(0.6888 0.0268 65.41);
+  --accent: oklch(0.285 0.02 56);
+  --accent-foreground: oklch(0.94 0.012 75);
+  --destructive: oklch(0.7204 0.1744 29.43);
+  --border: oklch(0.9617 0.031 75.22 / 0.09);
+  --input: oklch(0.9617 0.031 75.22 / 0.15);
+  --ring: oklch(0.7273 0.1534 52.83 / 0.48);
+
+  --sidebar: oklch(0.2139 0.0099 52.93);
+  --sidebar-foreground: oklch(0.88 0.014 72);
+  --sidebar-primary: oklch(0.7273 0.1534 52.83);
+  --sidebar-primary-foreground: oklch(0.1962 0.0101 52.87);
+  --sidebar-accent: oklch(0.272 0.016 56);
+  --sidebar-accent-foreground: oklch(0.96 0.012 76);
+  --sidebar-border: oklch(0.9617 0.031 75.22 / 0.09);
+  --sidebar-ring: oklch(0.7273 0.1534 52.83 / 0.48);
+
+  --list-inbox: oklch(0.7 0.17 255);
+  --list-today: oklch(0.8 0.15 82);
+  --list-upcoming: oklch(0.72 0.18 15);
+  --list-anytime: oklch(0.76 0.11 180);
+  --list-someday: oklch(0.74 0.07 70);
+  --list-logbook: oklch(0.74 0.14 150);
+  --flag: oklch(0.72 0.18 18);
+}
+
+/* Things Blue — 经典蓝 */
+:root[data-palette='blue'] {
   --background: oklch(1 0 0);
   --foreground: oklch(0.21 0.01 260);
   --card: oklch(1 0 0);
@@ -28,7 +109,6 @@
   --border: oklch(0.25 0.02 255 / 0.1);
   --input: oklch(0.25 0.02 255 / 0.14);
   --ring: oklch(0.623 0.188 255 / 0.45);
-
   --sidebar: oklch(0.968 0.002 75);
   --sidebar-foreground: oklch(0.3 0.012 260);
   --sidebar-primary: oklch(0.623 0.188 255);
@@ -37,19 +117,9 @@
   --sidebar-accent-foreground: oklch(0.22 0.012 260);
   --sidebar-border: oklch(0.25 0.02 255 / 0.08);
   --sidebar-ring: oklch(0.623 0.188 255 / 0.45);
-
-  /* 侧栏每个智能视图的图标色，参照 Things 的多彩列表图标。 */
-  --list-inbox: oklch(0.62 0.19 255);
-  --list-today: oklch(0.78 0.16 82);
-  --list-upcoming: oklch(0.66 0.2 15);
-  --list-anytime: oklch(0.72 0.12 180);
-  --list-someday: oklch(0.68 0.08 70);
-  --list-logbook: oklch(0.7 0.15 150);
-  /* 到期旗标与「今天」计数徽标。 */
-  --flag: oklch(0.64 0.21 18);
 }
 
-.dark {
+.dark[data-palette='blue'] {
   --background: oklch(0.145 0.004 260);
   --foreground: oklch(0.975 0.003 260);
   --card: oklch(0.185 0.005 260);
@@ -68,7 +138,6 @@
   --border: oklch(1 0 0 / 0.11);
   --input: oklch(1 0 0 / 0.16);
   --ring: oklch(0.68 0.165 255 / 0.5);
-
   --sidebar: oklch(0.17 0.005 260);
   --sidebar-foreground: oklch(0.88 0.006 258);
   --sidebar-primary: oklch(0.68 0.165 255);
@@ -77,14 +146,153 @@
   --sidebar-accent-foreground: oklch(0.97 0.003 260);
   --sidebar-border: oklch(1 0 0 / 0.09);
   --sidebar-ring: oklch(0.68 0.165 255 / 0.5);
+}
 
-  --list-inbox: oklch(0.7 0.17 255);
-  --list-today: oklch(0.8 0.15 82);
-  --list-upcoming: oklch(0.72 0.18 15);
-  --list-anytime: oklch(0.76 0.11 180);
-  --list-someday: oklch(0.74 0.07 70);
-  --list-logbook: oklch(0.74 0.14 150);
-  --flag: oklch(0.72 0.18 18);
+/* Ocean — 冷调纸面 + 海蓝强调色 */
+:root[data-palette='ocean'] {
+  --background: oklch(0.985 0.006 225);
+  --foreground: oklch(0.225 0.018 245);
+  --card: oklch(0.998 0.003 220);
+  --card-foreground: oklch(0.225 0.018 245);
+  --popover: oklch(0.998 0.003 220);
+  --popover-foreground: oklch(0.225 0.018 245);
+  --primary: oklch(0.59 0.155 232);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.962 0.01 228);
+  --secondary-foreground: oklch(0.28 0.02 243);
+  --muted: oklch(0.962 0.01 228);
+  --muted-foreground: oklch(0.6 0.022 238);
+  --accent: oklch(0.94 0.015 228);
+  --accent-foreground: oklch(0.26 0.018 243);
+  --destructive: oklch(0.63 0.21 25);
+  --border: oklch(0.28 0.04 235 / 0.1);
+  --input: oklch(0.28 0.04 235 / 0.15);
+  --ring: oklch(0.59 0.155 232 / 0.42);
+  --sidebar: oklch(0.958 0.012 228);
+  --sidebar-foreground: oklch(0.3 0.02 240);
+  --sidebar-primary: oklch(0.59 0.155 232);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.925 0.018 228);
+  --sidebar-accent-foreground: oklch(0.22 0.018 245);
+  --sidebar-border: oklch(0.28 0.04 235 / 0.09);
+  --sidebar-ring: oklch(0.59 0.155 232 / 0.42);
+}
+
+.dark[data-palette='ocean'] {
+  --background: oklch(0.19 0.012 240);
+  --foreground: oklch(0.955 0.008 230);
+  --card: oklch(0.225 0.014 240);
+  --card-foreground: oklch(0.955 0.008 230);
+  --popover: oklch(0.225 0.014 240);
+  --popover-foreground: oklch(0.955 0.008 230);
+  --primary: oklch(0.72 0.13 228);
+  --primary-foreground: oklch(0.16 0.012 240);
+  --secondary: oklch(0.255 0.012 240);
+  --secondary-foreground: oklch(0.92 0.008 230);
+  --muted: oklch(0.255 0.012 240);
+  --muted-foreground: oklch(0.64 0.018 235);
+  --accent: oklch(0.275 0.018 238);
+  --accent-foreground: oklch(0.93 0.008 230);
+  --destructive: oklch(0.7 0.18 22);
+  --border: oklch(1 0 0 / 0.1);
+  --input: oklch(1 0 0 / 0.16);
+  --ring: oklch(0.72 0.13 228 / 0.5);
+  --sidebar: oklch(0.205 0.013 240);
+  --sidebar-foreground: oklch(0.88 0.01 232);
+  --sidebar-primary: oklch(0.72 0.13 228);
+  --sidebar-primary-foreground: oklch(0.16 0.012 240);
+  --sidebar-accent: oklch(0.265 0.016 240);
+  --sidebar-accent-foreground: oklch(0.95 0.008 230);
+  --sidebar-border: oklch(1 0 0 / 0.09);
+  --sidebar-ring: oklch(0.72 0.13 228 / 0.5);
+}
+
+/* Ember — 暖纸 + 铁锈橙 */
+:root[data-palette='ember'] {
+  --background: oklch(0.982 0.01 70);
+  --foreground: oklch(0.245 0.014 55);
+  --card: oklch(0.997 0.005 80);
+  --card-foreground: oklch(0.245 0.014 55);
+  --popover: oklch(0.997 0.005 80);
+  --popover-foreground: oklch(0.245 0.014 55);
+  --primary: oklch(0.6 0.18 38);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.96 0.012 70);
+  --secondary-foreground: oklch(0.3 0.016 55);
+  --muted: oklch(0.96 0.012 70);
+  --muted-foreground: oklch(0.6 0.026 55);
+  --accent: oklch(0.94 0.022 68);
+  --accent-foreground: oklch(0.28 0.016 55);
+  --destructive: oklch(0.57 0.21 27);
+  --border: oklch(0.3 0.05 55 / 0.1);
+  --input: oklch(0.3 0.05 55 / 0.15);
+  --ring: oklch(0.6 0.18 38 / 0.42);
+  --sidebar: oklch(0.955 0.016 68);
+  --sidebar-foreground: oklch(0.31 0.018 55);
+  --sidebar-primary: oklch(0.6 0.18 38);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.915 0.024 68);
+  --sidebar-accent-foreground: oklch(0.245 0.014 55);
+  --sidebar-border: oklch(0.3 0.05 55 / 0.09);
+  --sidebar-ring: oklch(0.6 0.18 38 / 0.42);
+}
+
+.dark[data-palette='ember'] {
+  --background: oklch(0.195 0.012 42);
+  --foreground: oklch(0.955 0.012 75);
+  --card: oklch(0.235 0.015 45);
+  --card-foreground: oklch(0.955 0.012 75);
+  --popover: oklch(0.235 0.015 45);
+  --popover-foreground: oklch(0.955 0.012 75);
+  --primary: oklch(0.74 0.16 50);
+  --primary-foreground: oklch(0.2 0.012 42);
+  --secondary: oklch(0.265 0.014 45);
+  --secondary-foreground: oklch(0.93 0.012 74);
+  --muted: oklch(0.265 0.014 45);
+  --muted-foreground: oklch(0.67 0.025 60);
+  --accent: oklch(0.285 0.02 45);
+  --accent-foreground: oklch(0.94 0.012 75);
+  --destructive: oklch(0.71 0.19 25);
+  --border: oklch(1 0 0 / 0.1);
+  --input: oklch(1 0 0 / 0.16);
+  --ring: oklch(0.74 0.16 50 / 0.5);
+  --sidebar: oklch(0.213 0.013 42);
+  --sidebar-foreground: oklch(0.88 0.014 70);
+  --sidebar-primary: oklch(0.74 0.16 50);
+  --sidebar-primary-foreground: oklch(0.2 0.012 42);
+  --sidebar-accent: oklch(0.27 0.016 44);
+  --sidebar-accent-foreground: oklch(0.95 0.012 75);
+  --sidebar-border: oklch(1 0 0 / 0.09);
+  --sidebar-ring: oklch(0.74 0.16 50 / 0.5);
+}
+
+/* 高对比：强化文字、边框、悬停与焦点环，不改变各调色板的强调色身份。 */
+:root[data-contrast='high'] {
+  --foreground: oklch(0.12 0.006 60);
+  --card-foreground: oklch(0.12 0.006 60);
+  --popover-foreground: oklch(0.12 0.006 60);
+  --secondary-foreground: oklch(0.14 0.008 60);
+  --accent-foreground: oklch(0.14 0.008 60);
+  --muted-foreground: oklch(0.34 0.018 65);
+  --border: oklch(0.2 0.02 65 / 0.28);
+  --input: oklch(0.2 0.02 65 / 0.42);
+  --sidebar-foreground: oklch(0.14 0.008 60);
+  --sidebar-accent-foreground: oklch(0.12 0.006 60);
+  --sidebar-border: oklch(0.2 0.02 65 / 0.24);
+}
+
+.dark[data-contrast='high'] {
+  --foreground: oklch(0.995 0 0);
+  --card-foreground: oklch(0.995 0 0);
+  --popover-foreground: oklch(0.995 0 0);
+  --secondary-foreground: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.8 0.008 70);
+  --border: oklch(1 0 0 / 0.24);
+  --input: oklch(1 0 0 / 0.4);
+  --sidebar-foreground: oklch(0.96 0.004 70);
+  --sidebar-accent-foreground: oklch(0.99 0 0);
+  --sidebar-border: oklch(1 0 0 / 0.24);
 }
 
 @theme inline {
@@ -145,6 +353,10 @@
 
   html[data-text-scale='large'] {
     font-size: 17.5px;
+  }
+
+  html[data-text-scale='xlarge'] {
+    font-size: 19px;
   }
 
   html,

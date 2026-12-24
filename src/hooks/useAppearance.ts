@@ -1,16 +1,23 @@
 /**
- * 外观偏好副作用：把 Redux 中的主题与字号同步到 `<html>` 与 localStorage。
+ * 外观偏好副作用：把 Redux 中的主题、配色、字号与对比度同步到 `<html>` 与 localStorage。
  *
  * 选择「跟随系统」时监听系统主题变化，切换立即生效。
  */
 import { useEffect } from 'react'
 import { useAppSelector } from '@/store/hooks'
-import { persistTextScale, persistThemePreference } from '@/store/uiSlice'
+import {
+  persistContrastPreference,
+  persistPalettePreference,
+  persistTextScale,
+  persistThemePreference,
+} from '@/store/uiSlice'
 
-/** 监听主题与字号偏好并应用到文档根节点。 */
+/** 监听外观偏好并应用到文档根节点。 */
 export function useAppearance(): void {
   const theme = useAppSelector((state) => state.ui.theme)
+  const palette = useAppSelector((state) => state.ui.palette)
   const textScale = useAppSelector((state) => state.ui.textScale)
+  const contrast = useAppSelector((state) => state.ui.contrast)
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -28,7 +35,17 @@ export function useAppearance(): void {
   }, [theme])
 
   useEffect(() => {
+    document.documentElement.dataset.palette = palette
+    persistPalettePreference(palette)
+  }, [palette])
+
+  useEffect(() => {
     document.documentElement.dataset.textScale = textScale
     persistTextScale(textScale)
   }, [textScale])
+
+  useEffect(() => {
+    document.documentElement.dataset.contrast = contrast
+    persistContrastPreference(contrast)
+  }, [contrast])
 }

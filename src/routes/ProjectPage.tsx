@@ -1,18 +1,30 @@
 /**
- * 项目主页：摘要指标 + 页签（总览 / TimeLine / Stage / Git Tree / Research）。
+ * 项目主页：摘要指标 + 页签（总览 / 看板 / 列表 / TimeLine / Stage / Git Tree / Research）。
  */
 import { useState, type DragEvent, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import * as E from 'fp-ts/Either'
-import { ArrowLeft, CalendarDays, Flag, Link2, MoreHorizontal, Plus } from 'lucide-react'
-import { TaskDetail } from '@/components/TaskDetail'
 import {
-  GitTreePanel,
-  ReadmePanel,
-  ResearchPanel,
-  StagePanel,
-  TimelinePanel,
-} from '@/components/project/ProjectPanels'
+  ArrowLeft,
+  CalendarDays,
+  FileText,
+  Flag,
+  GitCommitHorizontal,
+  LayoutDashboard,
+  Link2,
+  List,
+  MoreHorizontal,
+  Plus,
+  ScrollText,
+  SquareKanban,
+  type LucideIcon,
+} from 'lucide-react'
+import { TaskDetail } from '@/components/TaskDetail'
+import { GitTreePanel } from '@/components/project/GitTreePanel'
+import { ProjectListPanel } from '@/components/project/ProjectListPanel'
+import { ReadmePanel, TimelinePanel } from '@/components/project/ProjectPanels'
+import { ResearchPanel } from '@/components/project/ResearchPanel'
+import { StagePanel } from '@/components/project/StagePanel'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -49,18 +61,22 @@ const COLUMNS: Array<{ status: TaskStatus; label: string }> = [
   { status: 'completed', label: '已完成' },
 ]
 
-/** 项目视图页签。 */
-const TABS = [
-  { id: 'overview', label: 'Overview 项目总览' },
-  { id: 'board', label: 'Board 看板' },
-  { id: 'timeline', label: 'TimeLine' },
-  { id: 'stage', label: 'Stage 阶段总结' },
-  { id: 'git', label: 'Git Tree' },
-  { id: 'research', label: 'Research 调研文档' },
-] as const
+/** 项目视图页签；样式与 Tiny-Todo 的页签栏一致，带图标与下划线高亮。 */
+const TABS: ReadonlyArray<{ id: string; label: string; icon: LucideIcon }> = [
+  { id: 'overview', label: 'Overview 项目总览', icon: LayoutDashboard },
+  { id: 'board', label: 'Board 看板', icon: SquareKanban },
+  { id: 'list', label: 'List 列表', icon: List },
+  { id: 'timeline', label: 'TimeLine', icon: ScrollText },
+  { id: 'stage', label: 'Stage 阶段总结', icon: ScrollText },
+  { id: 'git', label: 'Git Tree', icon: GitCommitHorizontal },
+  { id: 'research', label: 'Research 调研文档', icon: FileText },
+]
 
 /** 页签 id。 */
-type TabId = (typeof TABS)[number]['id']
+type TabId = 'overview' | 'board' | 'list' | 'timeline' | 'stage' | 'git' | 'research'
+
+/** 已完成列默认只渲染最近的 20 张卡片，避免大量完成项拖慢看板。 */
+const DONE_PREVIEW = 20
 
 /** 把 URL 里的 tab 参数收敛到合法值。 */
 function toTabId(raw: string | undefined): TabId {
@@ -316,6 +332,7 @@ export function ProjectPage() {
   const tasks = useAppSelector(selectAllTasks)
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [overStatus, setOverStatus] = useState<TaskStatus | null>(null)
+  const [doneExpanded, setDoneExpanded] = useState(false)
 
   if (!project) {
     return (
@@ -450,22 +467,30 @@ export function ProjectPage() {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-1 px-7 pb-3">
-          {TABS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => switchTab(item.id)}
-              className={cn(
-                'rounded-md px-2.5 py-1 text-[11.5px] transition-colors',
-                tab === item.id
-                  ? 'bg-secondary font-medium text-secondary-foreground'
-                  : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-0.5 border-b border-border/70 px-5 pb-0">
+          {TABS.map((item) => {
+            const Icon = item.icon
+            const active = tab === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => switchTab(item.id as TabId)}
+                className={cn(
+                  'inline-flex h-9 items-center gap-1.5 border-b-2 px-2.5 text-[12px] transition-colors',
+                  active
+                    ? 'border-primary font-medium text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <Icon
+                  className={cn('size-3.5 shrink-0', active ? 'text-primary' : 'opacity-70')}
+                  strokeWidth={2.1}
+                />
+                {item.label}
+              </button>
+            )
+          })}
         </div>
 
         {tab === 'overview' ? (
@@ -478,68 +503,101 @@ export function ProjectPage() {
           <GitTreePanel />
         ) : tab === 'research' ? (
           <ResearchPanel />
+        ) : tab === 'list' ? (
+          <ProjectListPanel
+            projectId={projectId}
+            tasks={projectTasks}
+            onOpen={openTask}
+            onSwitchBoard={() => switchTab('board')}
+          />
         ) : (
           <>
-            <section className="mt-1 min-h-0 flex-1 overflow-x-auto px-5 pb-4">
+            <section className="mt-2 min-h-0 flex-1 overflow-x-auto px-5 pb-4">
               <div className="flex h-full gap-4">
-                {COLUMNS.map((column) => (
-                  <div
-                    key={column.status}
-                    onDragOver={(event) => {
-                      event.preventDefault()
-                      setOverStatus(column.status)
-                    }}
-                    onDragLeave={(event) => {
-                      if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-                        setOverStatus(null)
-                      }
-                    }}
-                    onDrop={(event) => dropOnColumn(column.status, event)}
-                    className={cn(
-                      'flex w-73 shrink-0 flex-col rounded-2xl border border-border/60 bg-muted/30 p-1.5 transition-colors',
-                      overStatus === column.status && 'border-primary/40 bg-primary/5',
-                    )}
-                  >
-                    <div className="flex items-center gap-2 px-2 py-1.5">
-                      <span
-                        className={cn('size-1.5 rounded-full', STATUS_META[column.status].dotClass)}
-                      />
-                      <span className="text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
-                        {column.label}
-                      </span>
-                      <span className="ml-auto text-[11px] text-muted-foreground/70 tabular-nums">
-                        {groups[column.status].length}
-                      </span>
-                    </div>
-                    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-0.5 pb-2">
-                      {column.status === 'open' && <ColumnAdd projectId={projectId} />}
-                      {groups[column.status].map((task) => (
-                        <KanbanCard
-                          key={task.id}
-                          task={task}
-                          dragging={draggingId === task.id}
-                          onOpen={openTask}
-                          onMove={moveTask}
-                          onToggle={toggleTask}
-                          onDragStart={startDrag}
-                          onDragEnd={endDrag}
-                        />
-                      ))}
-                      {groups[column.status].length === 0 && (
-                        <p className="px-1.5 py-6 text-center text-[11px] text-muted-foreground/50">
-                          暂无任务
-                        </p>
+                {COLUMNS.map((column) => {
+                  const columnTasks = groups[column.status]
+                  const capped =
+                    column.status === 'completed' &&
+                    !doneExpanded &&
+                    columnTasks.length > DONE_PREVIEW
+                  const cards = capped ? columnTasks.slice(0, DONE_PREVIEW) : columnTasks
+                  return (
+                    <div
+                      key={column.status}
+                      onDragOver={(event) => {
+                        event.preventDefault()
+                        setOverStatus(column.status)
+                      }}
+                      onDragLeave={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+                          setOverStatus(null)
+                        }
+                      }}
+                      onDrop={(event) => dropOnColumn(column.status, event)}
+                      className={cn(
+                        'flex w-73 shrink-0 flex-col rounded-2xl border border-border/70 bg-card/55 p-1.5 transition-colors',
+                        overStatus === column.status && 'border-primary/40 bg-primary/5',
                       )}
+                    >
+                      <div className="flex items-center gap-2 px-2 py-1.5">
+                        <span
+                          className={cn(
+                            'size-1.75 rounded-full',
+                            STATUS_META[column.status].dotClass,
+                          )}
+                        />
+                        <span className="text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
+                          {column.label}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground/70 tabular-nums">
+                          {columnTasks.length}
+                        </span>
+                      </div>
+                      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-0.5 pb-2">
+                        {column.status === 'open' && <ColumnAdd projectId={projectId} />}
+                        {cards.map((task) => (
+                          <KanbanCard
+                            key={task.id}
+                            task={task}
+                            dragging={draggingId === task.id}
+                            onOpen={openTask}
+                            onMove={moveTask}
+                            onToggle={toggleTask}
+                            onDragStart={startDrag}
+                            onDragEnd={endDrag}
+                          />
+                        ))}
+                        {columnTasks.length === 0 && (
+                          <p className="px-1.5 py-8 text-center text-[11px] text-muted-foreground/55">
+                            {column.status === 'open'
+                              ? '拖放卡片到这里'
+                              : column.status === 'in_progress'
+                                ? '开始一项待办后出现在这里'
+                                : '完成的任务会归档到这里'}
+                          </p>
+                        )}
+                        {column.status === 'completed' && columnTasks.length > DONE_PREVIEW && (
+                          <button
+                            type="button"
+                            onClick={() => setDoneExpanded((value) => !value)}
+                            className="mx-auto mt-1 rounded-lg px-3 py-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                          >
+                            {doneExpanded
+                              ? '收起已完成'
+                              : `展开其余 ${columnTasks.length - DONE_PREVIEW} 项`}
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </section>
           </>
         )}
       </main>
 
-      {tab === 'board' && selectedTask !== undefined && (
+      {(tab === 'board' || tab === 'list') && selectedTask !== undefined && (
         <TaskDetail key={selectedTask.id} task={selectedTask} onClose={closeTask} />
       )}
     </div>

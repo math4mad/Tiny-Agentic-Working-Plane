@@ -1,0 +1,91 @@
+# 对齐 Tiny-Todo 的视觉与项目视图
+
+本阶段通过 macOS 桌面交互（启动本机 `/Users/mac/Programming/TinyJS/Tiny-Todo/dist/Todo.app`、逐页点击与截图）调研 Tiny-Todo 的界面与交互，并据此更新本项目的配色、侧栏、项目页签与列表面板。
+
+---
+
+## 执行记录
+
+### 调研：实际使用 Todo.app
+
+通过 Quartz 鼠标/键盘事件与窗口截图逐项查看：
+
+| 页面 | 实际观察 |
+| --- | --- |
+| 整体 | 暖奶油底色、侧栏略深的米色、陶土/铁锈色强调（`+ New`、激活下划线、完成勾选、分数徽标）；卡片 `rounded-2xl`、暖棕细描边 |
+| 侧栏 | 应用图标 + 名称；`PROJECTS`（+ Add）、可折叠 `TO-DOS`、`TAGS`（搜索、彩色圆点 + emoji + 计数 + 图钉）；底部整行陶土色 `+ New` 与 `On this Mac` 同步行 |
+| Board | 296px 列宽、圆角列容器、卡片带勾选/标题/标签/日期；已完成列默认只渲染最近 `DONE_PREVIEW = 20` 张卡片，其余折叠 |
+| Header / Tabs | 标题 + 数量副标题、搜索框、`+ New`；页签 Board / Overview / List / Research / Proposals / Git / Stages / Skills / Code / Snapshots，激活项为底部强调色下划线 |
+| List | 顶部居中快速添加栏（`+ New to-do`），下方居中空状态（图标 + 标题 + 提示 + 按钮） |
+| Research | 筛选工具条（时间 / 状态 / 标签 / 导出）、数量标题、文件行（标题、文件名、Versions、链接图标） |
+| Stages | 数量、时间倒序/正序切换、编号行（标题、文件名、Versions）、`Show remaining N` 折叠 |
+| Git | 仓库路径、分支徽标、worktree 胶囊、提交总数、刷新按钮、提交行（短 hash、标题、HEAD/main 徽标、日期） |
+| 未照搬 | Proposals、Skills、Code、Snapshots、Autopilot/Agent 席位、trust 选择器、底部浮动 dock、技能快捷芯片 |
+
+### 取舍
+
+- **样式**：引入 Tiny-Todo 的暖沙配色作为默认调色板，同时保留并列四套配色（暖沙 / 经典蓝 / 海洋 / 余烬）与深色、字号、对比度选项，避免直接丢掉 Things Blue 习惯。
+- **功能**：只补与「项目 + 任务协作」相关的部分——项目 List 页签、Done 列折叠、面板计数/搜索/排序/Show remaining；不复制独立的 Agent 席位、代码查看器、快照与提案系统。
+- **添加任务**：沿用上一轮的「待办列内联添加」，没有照搬 Tiny-Todo 的跨列 plus 和 List 技能芯片。
+
+### 实现
+
+#### 1. 配色与外观
+
+- [uiSlice.ts](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/store/uiSlice.ts)：新增 `palette`（`sand` 默认、`blue`、`ocean`、`ember`）、`textScale`（标准/大/特大）与 `contrast`（标准/高对比），持久化到 localStorage。
+- [useAppearance.ts](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/hooks/useAppearance.ts)：把主题、配色、字号、对比度同步为 `<html>` 的 `.dark` 与 `data-palette` / `data-text-scale` / `data-contrast`。
+- [index.css](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/index.css)：默认 `sand` 亮/暗两套 OKLCH 令牌（背景 `oklch(0.9746 0.009 78.28)`、强调 `oklch(0.521 0.1386 42.89)` 等，取自 Tiny-Todo）；`blue` / `ocean` / `ember` 各自亮暗两套；高对比模式强化文字、边框与焦点环；补充 `--list-*` 与 `--flag` 语义令牌。
+- [ThemeMenu.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/ThemeMenu.tsx)：外观菜单扩展为主题 / 配色 / 字号 / 对比度四组。
+- [Sidebar.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/Sidebar.tsx)：顶部改为陶土色圆角应用图标 + 名称 + 副标题，对齐 Tiny-Todo 的侧栏品牌区。
+
+#### 2. 项目页签与 List 页签
+
+- [ProjectPage.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/routes/ProjectPage.tsx)：
+  - 页签改为带 Lucide 图标的底部下划线样式，顺序为 Overview → Board → List → TimeLine → Stage → Git Tree → Research。
+  - 新增 **List 列表** 页签（`?tab=list`），与 Board 共用 `selectedTask`，从列表打开的任务详情同样以右侧面板显示。
+  - **Board**：列容器改为 `bg-card/55` + 细描边；列标题显示「圆点 + 名称 + 计数」；空列按列给出引导文案；已完成列默认只渲染最近 `DONE_PREVIEW = 20` 项，超出时显示「展开其余 N 项 / 收起已完成」。
+- [ProjectListPanel.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/ProjectListPanel.tsx)：居中 `max-w-3xl` 布局，顶部卡片内复用了 `QuickAdd`；提供全部 / 待办 / 进行中 / 已完成筛选片与计数；空状态显示图标、标题、说明与「去 Board 看板」按钮；有数据时复用 `TaskRow` 展示并支持勾选完成、点击打开详情。
+
+#### 3. 项目扩展面板
+
+原来的 [ProjectPanels.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/ProjectPanels.tsx) 超过 400 行，按页签拆成独立文件，共享 `PanelShell`、`Hint`、`PanelToolbar`、`SortToggle` 与 `stamp`：
+
+- [ProjectPanels.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/ProjectPanels.tsx)：共享外壳、README、TimeLine。
+- [StagePanel.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/StagePanel.tsx)：`STAGES · N` 计数、时间倒序/正序切换、默认展示 10 条并支持「展开其余 N 项 / 收起」、点击打开正文弹层。
+- [ResearchPanel.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/ResearchPanel.tsx)：按标题/摘要/文件名搜索、最新/最早排序、过滤计数（`过滤后/总数`）、无匹配提示。
+- [GitTreePanel.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/project/GitTreePanel.tsx)：Worktree 区与 Commits 区分离，保留分支/ref 胶囊、作者、时间与点击展开完整信息。
+
+### 验证
+
+- `pnpm typecheck`：通过。
+- `pnpm build`：通过（仅既有 chunk 体积提示）。
+- `pnpm smoke:backend`：`BACKEND SMOKE OK`，全部断言通过（本阶段未改后端，作为回归验证）。
+- 浏览器预览（`http://localhost:5173/projects/project-working-plane`）实测：
+  - 默认 `data-palette="sand"`，`body` 背景为 `oklch(0.9746 0.009 78.28)`；外观菜单可切到「海洋 Ocean」「深色」，再切回「跟随系统」与「暖沙 Sand」，计算样式随之变化。
+  - 七个页签均可切换，无新增运行时报错；Stage / Git Tree / Research 在浏览器端按预期显示「仅桌面端」或空状态。
+  - List 页签输入「列表页验证 明天」回车后，QuickAdd 解析出「明天」并创建任务，行内出现任务且计数为 1；点击任务从右侧打开详情；点击「删除任务」后恢复为空状态。
+  - 测试任务已删除，`.agentworkingplane/tasks.json` 仍为原有 2 条任务，未遗留测试数据。
+
+### 限制 / 下一步
+
+- 浏览器预览不连后端，Stage / Git / Research 的真实数据仍需在桌面端验证；面板逻辑与原接口保持一致。
+- Research 面板暂只支持搜索/排序/阅读，新建仍走侧栏「工作区」弹层。
+- List 页签仅按状态筛选，没有虚拟滚动；任务量很大时的性能后续再评估。
+- Board 的 Done 折叠仅按 20 条做前端截断，未改成服务端分页。
+- 默认配色从 Things Blue 切换为暖沙；如需恢复蓝色可在「外观 → 配色」选择经典蓝 Blue。
+
+---
+
+## 后续调整：设置改为面板
+
+对应任务 `workingplane://workspace/workspace-local/task/0986d87146e9b2869937b407663fcf6c`（设置改为面板，以容纳更多配置项）。
+
+- 侧栏底部原先分开的「工作区」弹层与「外观」下拉合并为单个 **设置** 入口，快捷键 `⌘,` / `Ctrl+,` 可打开。
+- 新增 `src/components/settings/`：`SettingsPanel` 采用 Tiny-Todo 式「左侧搜索 + 分组导航 / 右侧滚动内容」布局，宽 `min(94vw, 880px)`、高 `min(78vh, 660px)`。
+- 分区：
+  - **外观**：主题分段控件、两列配色卡片（亮/暗色样预览）、字号、对比度。
+  - **工作区**：仓库目录与切换、上下文地图筛选列表与复制 URI、研究报告列表 / 新建 / 阅读。
+  - **Agent 连接**：MCP 运行状态、地址、工具与调用次数、最近调用、刷新与复制客户端配置。
+- 分区注册表集中在 `registry.ts`，左侧搜索按标签 / 说明 / 关键词过滤；后续新增配置分区只需追加一项并在 `SectionContent` 注册。
+- `uiSlice` 新增 `settingsOpen` 与 `settingsSection`；关闭旧 `ThemeMenu.tsx` 与 `WorkspaceSettingsDialog.tsx`，侧栏 `AgentStatus` 保留。
+- 验证：`pnpm typecheck`、`pnpm build` 通过；浏览器实测打开 / 关闭（点击遮罩、Esc、`⌘,`）、导航切换、搜索过滤、配色切换均正常，测试后已恢复暖沙配色且未产生测试数据。
