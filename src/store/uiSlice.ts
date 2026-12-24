@@ -1,14 +1,18 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
+import type { Lang } from '@/i18n/translations'
 
 /**
  * 界面内部状态（Redux）。
  *
- * 只放跨组件共享的界面偏好：主题、配色、字号、对比度与设置面板开关。
+ * 只放跨组件共享的界面偏好：主题、配色、字号、对比度、语言与设置面板开关。
  * 任务实体在 `todoSlice`，这里不保存任何任务数据。
  */
 
 /** 主题偏好：跟随系统，或强制亮色 / 暗色。 */
 export type ThemePreference = 'system' | 'light' | 'dark'
+
+/** 语言偏好：跟随系统，或强制英文 / 中文。 */
+export type LanguageMode = 'system' | Lang
 
 /** 配色方案：参照 Tiny-Todo 的四套调色板，默认暖沙。 */
 export type PalettePreference = 'sand' | 'blue' | 'ocean' | 'ember'
@@ -20,7 +24,7 @@ export type TextScale = 'default' | 'large' | 'xlarge'
 export type ContrastPreference = 'standard' | 'high'
 
 /** 设置面板的分区 id；新增配置分区时在这里扩展。 */
-export type SettingsSectionId = 'appearance' | 'workspace' | 'agent' | 'resident'
+export type SettingsSectionId = 'appearance' | 'language' | 'workspace' | 'agent' | 'resident'
 
 /** Redux 中 `ui` 切片的形状。 */
 export interface UiState {
@@ -28,6 +32,8 @@ export interface UiState {
   palette: PalettePreference
   textScale: TextScale
   contrast: ContrastPreference
+  /** 界面语言：跟随系统或强制中文 / 英文。 */
+  language: LanguageMode
   /** 设置面板是否打开；不持久化，刷新后默认关闭。 */
   settingsOpen: boolean
   /** 设置面板当前分区；重新打开时停留在上一次查看的分区。 */
@@ -38,6 +44,7 @@ const THEME_STORAGE_KEY = 'working-plane.theme'
 const PALETTE_STORAGE_KEY = 'working-plane.palette'
 const TEXT_SCALE_STORAGE_KEY = 'working-plane.text-scale'
 const CONTRAST_STORAGE_KEY = 'working-plane.contrast'
+const LANGUAGE_STORAGE_KEY = 'working-plane.language'
 
 const PALETTES: readonly PalettePreference[] = ['sand', 'blue', 'ocean', 'ember']
 const TEXT_SCALES: readonly TextScale[] = ['default', 'large', 'xlarge']
@@ -83,6 +90,16 @@ export function loadContrastPreference(): ContrastPreference {
   }
 }
 
+/** 从 localStorage 读取语言偏好，默认跟随系统。 */
+export function loadLanguagePreference(): LanguageMode {
+  try {
+    const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY)
+    return stored === 'en' || stored === 'zh' || stored === 'system' ? stored : 'system'
+  } catch {
+    return 'system'
+  }
+}
+
 /** 持久化主题偏好；存储不可用时静默忽略。 */
 export function persistThemePreference(theme: ThemePreference): void {
   try {
@@ -119,11 +136,21 @@ export function persistContrastPreference(contrast: ContrastPreference): void {
   }
 }
 
+/** 持久化语言偏好。 */
+export function persistLanguagePreference(language: LanguageMode): void {
+  try {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
+  } catch {
+    // 忽略存储异常。
+  }
+}
+
 const initialState: UiState = {
   theme: loadThemePreference(),
   palette: loadPalettePreference(),
   textScale: loadTextScale(),
   contrast: loadContrastPreference(),
+  language: loadLanguagePreference(),
   settingsOpen: false,
   settingsSection: 'appearance',
 }
@@ -147,6 +174,10 @@ export const uiSlice = createSlice({
     /** 切换对比度档位。 */
     contrastChanged(state, action: PayloadAction<ContrastPreference>) {
       state.contrast = action.payload
+    },
+    /** 切换界面语言偏好。 */
+    languageChanged(state, action: PayloadAction<LanguageMode>) {
+      state.language = action.payload
     },
     /** 打开设置面板；可同时指定要展示的分区。 */
     settingsOpened(state, action: PayloadAction<SettingsSectionId | undefined>) {

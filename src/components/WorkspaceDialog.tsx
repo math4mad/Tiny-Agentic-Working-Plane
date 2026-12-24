@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useT } from '@/i18n'
 import type { AreaId } from '@/domain/workspace'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { selectAreas } from '@/store/workspaceSelectors'
@@ -23,6 +24,7 @@ export interface WorkspaceDialogProps {
 
 /** 新建 Area / 项目的表单弹层。 */
 export function WorkspaceDialog({ mode, onClose, onCreated }: WorkspaceDialogProps) {
+  const { t } = useT()
   const dispatch = useAppDispatch()
   const areas = useAppSelector(selectAreas)
   const [name, setName] = useState('')
@@ -34,7 +36,7 @@ export function WorkspaceDialog({ mode, onClose, onCreated }: WorkspaceDialogPro
     event.preventDefault()
     const trimmed = name.trim()
     if (trimmed.length === 0) {
-      setError(mode === 'area' ? '请输入 Area 名称' : '请输入项目名称')
+      setError(mode === 'area' ? t('请输入 Area 名称') : t('请输入项目名称'))
       return
     }
 
@@ -64,22 +66,22 @@ export function WorkspaceDialog({ mode, onClose, onCreated }: WorkspaceDialogPro
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={mode === 'area' ? '新建 Area' : '新建项目'}
+        aria-label={mode === 'area' ? t('新建 Area') : t('新建项目')}
         className="w-full max-w-sm rounded-lg border border-border bg-card p-5 shadow-lg"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold">
-            {mode === 'area' ? '新建 Area' : '新建项目'}
+            {mode === 'area' ? t('新建 Area') : t('新建项目')}
           </h2>
-          <Button variant="ghost" size="icon-sm" aria-label="关闭" onClick={onClose}>
+          <Button variant="ghost" size="icon-sm" aria-label={t('关闭')} onClick={onClose}>
             <X />
           </Button>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
           <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-            {mode === 'area' ? 'Area 名称' : '项目名称'}
+            {mode === 'area' ? t('Area 名称') : t('项目名称')}
             <Input
               autoFocus
               value={name}
@@ -87,20 +89,20 @@ export function WorkspaceDialog({ mode, onClose, onCreated }: WorkspaceDialogPro
                 setName(event.target.value)
                 setError(null)
               }}
-              placeholder={mode === 'area' ? '例如：Product' : '例如：Agent 工作流'}
+              placeholder={mode === 'area' ? t('例如：Product') : t('例如：Agent 工作流')}
             />
           </label>
 
           {mode === 'project' && (
             <>
               <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-                所属 Area
+                {t('所属 Area')}
                 <select
                   value={areaId}
                   onChange={(event) => setAreaId(event.target.value)}
                   className="h-9 rounded-md border border-input bg-transparent px-2.5 text-sm text-foreground"
                 >
-                  <option value="">不归属 Area</option>
+                  <option value="">{t('不归属 Area')}</option>
                   {areas.map((area) => (
                     <option key={area.id} value={area.id}>
                       {area.name}
@@ -110,11 +112,11 @@ export function WorkspaceDialog({ mode, onClose, onCreated }: WorkspaceDialogPro
               </label>
 
               <label className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-                项目说明
+                {t('项目说明')}
                 <Input
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
-                  placeholder="一句话说明项目目标"
+                  placeholder={t('一句话说明项目目标')}
                 />
               </label>
             </>
@@ -124,9 +126,9 @@ export function WorkspaceDialog({ mode, onClose, onCreated }: WorkspaceDialogPro
 
           <div className="mt-1 flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
-              取消
+              {t('取消')}
             </Button>
-            <Button type="submit">创建</Button>
+            <Button type="submit">{t('创建')}</Button>
           </div>
         </form>
       </div>

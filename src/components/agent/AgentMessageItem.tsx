@@ -3,6 +3,7 @@
  */
 import { AlertCircle, Bot, Check, Loader2, X } from 'lucide-react'
 import { MarkdownView } from '@/components/MarkdownView'
+import { useT } from '@/i18n'
 import type { AgentToolStep } from '@/shared/agent'
 import type { AgentMessage } from '@/store/agentSlice'
 
@@ -26,6 +27,7 @@ function ToolStepRow({ tool }: { tool: AgentToolStep }) {
 
 /** 渲染一条对话消息。 */
 export function AgentMessageItem({ message }: AgentMessageItemProps) {
+  const { t } = useT()
   if (message.role === 'user') {
     return (
       <div className="flex justify-end">
@@ -53,7 +55,7 @@ export function AgentMessageItem({ message }: AgentMessageItemProps) {
         {thinking && (
           <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-md border border-border/70 bg-card/80 px-3 py-2 text-[12px] text-muted-foreground">
             <Loader2 className="size-3 animate-spin" />
-            思考中…
+            {t('思考中…')}
           </div>
         )}
         {message.tools.length > 0 && (
@@ -66,7 +68,7 @@ export function AgentMessageItem({ message }: AgentMessageItemProps) {
         {message.pending && hasText && (
           <div className="flex items-center gap-1.5 pl-0.5 text-[10.5px] text-muted-foreground">
             <Loader2 className="size-2.5 animate-spin" />
-            正在生成…
+            {t('正在生成…')}
           </div>
         )}
         {message.error !== null && (

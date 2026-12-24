@@ -7,6 +7,7 @@ import { ListTodo, Plus } from 'lucide-react'
 import { QuickAdd } from '@/components/QuickAdd'
 import { TaskRow } from '@/components/TaskRow'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { useT } from '@/i18n'
 import { sortTasks, type Task, type TaskStatus } from '@/domain/task'
 import { cn } from '@/lib/utils'
 import { useAppDispatch } from '@/store/hooks'
@@ -39,6 +40,7 @@ export function ProjectListPanel({
   onSwitchBoard,
 }: ProjectListPanelProps) {
   const dispatch = useAppDispatch()
+  const { t, tText } = useT()
   const [filter, setFilter] = useState<StatusFilter>('all')
 
   const sorted = useMemo(() => sortTasks(tasks), [tasks])
@@ -89,13 +91,13 @@ export function ProjectListPanel({
                       : 'border-border/70 bg-card/60 text-muted-foreground hover:bg-accent hover:text-foreground',
                   )}
                 >
-                  {item.label}
+                  {tText(item.label)}
                   <span className="text-[10px] tabular-nums opacity-70">{counts[item.id]}</span>
                 </button>
               )
             })}
             <span className="ml-auto text-[11px] text-muted-foreground/70 tabular-nums">
-              共 {visible.length} 项
+              {t('共 {{n}} 项', { n: visible.length })}
             </span>
           </div>
         </div>
@@ -105,21 +107,25 @@ export function ProjectListPanel({
             <div className="flex size-12 items-center justify-center rounded-2xl bg-muted/70 text-muted-foreground">
               <ListTodo className="size-5" />
             </div>
-            <p className="text-[14px] font-semibold">这个项目还没有任务</p>
-            <p className="text-[12px] text-muted-foreground">在上方输入标题即可添加第一条待办。</p>
+            <p className="text-[14px] font-semibold">{t('这个项目还没有任务')}</p>
+            <p className="text-[12px] text-muted-foreground">
+              {t('在上方输入标题即可添加第一条待办。')}
+            </p>
             <button
               type="button"
               onClick={onSwitchBoard}
               className="mt-1 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-[12px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
             >
               <Plus className="size-3.5" />
-              去 Board 看板
+              {t('去 Board 看板')}
             </button>
           </div>
         ) : visible.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-1.5 pb-16 text-center">
-            <p className="text-[13px] font-medium">没有符合条件的任务</p>
-            <p className="text-[11.5px] text-muted-foreground">切换上方筛选查看其他状态。</p>
+            <p className="text-[13px] font-medium">{t('没有符合条件的任务')}</p>
+            <p className="text-[11.5px] text-muted-foreground">
+              {t('切换上方筛选查看其他状态。')}
+            </p>
           </div>
         ) : (
           <ScrollArea className="min-h-0 flex-1">

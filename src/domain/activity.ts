@@ -6,6 +6,7 @@
  * - 长正文（备忘录、详细评论）落成 Markdown 文件，元数据只保留标题与摘要；
  * - 每个环节都能生成 `workingplane://…` URI，便于在文档与 Agent 之间引用。
  */
+import type { Lang } from '../i18n/translations'
 import type { Task } from './task'
 
 /** 参与者类型：Agent 或 Human。 */
@@ -142,13 +143,15 @@ export function timelineFor(
   task: Task,
   activity: TaskActivity,
   workspaceId: string,
+  lang: Lang = 'zh',
 ): TimelineEvent[] {
+  const en = lang === 'en'
   const events: TimelineEvent[] = [
     {
       id: `${task.id}:created`,
       at: task.createdAt,
       kind: 'created',
-      title: '创建任务',
+      title: en ? 'Task created' : '创建任务',
       detail: task.title,
       uri: null,
     },
@@ -159,7 +162,7 @@ export function timelineFor(
       id: memo.id,
       at: memo.createdAt,
       kind: 'memo',
-      title: `备忘录 · ${memo.title}`,
+      title: en ? `Memo · ${memo.title}` : `备忘录 · ${memo.title}`,
       detail: memo.summary,
       uri: activityUri(workspaceId, task.id, 'memo', memo.id),
     })
@@ -170,7 +173,9 @@ export function timelineFor(
       id: submission.id,
       at: submission.createdAt,
       kind: 'submission',
-      title: `${actorEmoji(submission.actor)} 提交 · ${actorLabel(submission.actor)}`,
+      title: en
+        ? `${actorEmoji(submission.actor)} Submission · ${actorLabel(submission.actor)}`
+        : `${actorEmoji(submission.actor)} 提交 · ${actorLabel(submission.actor)}`,
       detail: [submission.hash, submission.machine].filter((part) => part.length > 0).join(' · '),
       uri: activityUri(workspaceId, task.id, 'submission', submission.id),
     })
@@ -181,7 +186,9 @@ export function timelineFor(
       id: review.id,
       at: review.createdAt,
       kind: 'review',
-      title: `${actorEmoji(review.actor)} 评论 · ${review.rating} 分`,
+      title: en
+        ? `${actorEmoji(review.actor)} Review · ${review.rating} / 5`
+        : `${actorEmoji(review.actor)} 评论 · ${review.rating} 分`,
       detail: review.summary,
       uri: activityUri(workspaceId, task.id, 'review', review.id),
     })
@@ -192,7 +199,7 @@ export function timelineFor(
       id: `${task.id}:completed`,
       at: task.completedAt,
       kind: 'completed',
-      title: '完成任务',
+      title: en ? 'Task completed' : '完成任务',
       detail: task.title,
       uri: null,
     })

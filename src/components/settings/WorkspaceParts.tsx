@@ -8,15 +8,17 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { createResearchReport } from '@/api/workspace'
+import { useT } from '@/i18n'
 import { copyToClipboard } from '@/lib/taskLink'
 
 /** 复制 URI 的小按钮。 */
 export function CopyUri({ uri }: { uri: string }) {
   const [copied, setCopied] = useState(false)
+  const { t } = useT()
   return (
     <button
       type="button"
-      aria-label="复制 URI"
+      aria-label={t('复制 URI')}
       title={uri}
       onClick={() => {
         void copyToClipboard(uri).then((ok) => {
@@ -40,6 +42,7 @@ export interface ResearchDialogProps {
 
 /** 新建研究报告弹层。 */
 export function ResearchDialog({ onClose, onCreated }: ResearchDialogProps) {
+  const { t } = useT()
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -47,7 +50,7 @@ export function ResearchDialog({ onClose, onCreated }: ResearchDialogProps) {
 
   const save = (): void => {
     if (title.trim().length === 0 || body.trim().length === 0) {
-      setError('请填写标题与正文')
+      setError(t('请填写标题与正文'))
       return
     }
     setSaving(true)
@@ -57,24 +60,24 @@ export function ResearchDialog({ onClose, onCreated }: ResearchDialogProps) {
         onClose()
       })
       .catch((cause: unknown) => {
-        setError(cause instanceof Error ? cause.message : '保存失败')
+        setError(cause instanceof Error ? cause.message : t('保存失败'))
       })
       .finally(() => setSaving(false))
   }
 
   return (
     <Modal
-      title="新建研究报告"
-      subtitle="保存到 .agentworkingplane/Research/"
+      title={t('新建研究报告')}
+      subtitle={t('保存到 .agentworkingplane/Research/')}
       widthClass="max-w-lg"
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            取消
+            {t('取消')}
           </Button>
           <Button size="sm" onClick={save} disabled={saving}>
-            保存
+            {t('保存')}
           </Button>
         </>
       }
@@ -87,7 +90,7 @@ export function ResearchDialog({ onClose, onCreated }: ResearchDialogProps) {
             setTitle(event.target.value)
             setError(null)
           }}
-          placeholder="报告标题，例如：Jira 调研"
+          placeholder={t('报告标题，例如：Jira 调研')}
           className="text-[13px]"
         />
         <MarkdownEditor
@@ -97,7 +100,7 @@ export function ResearchDialog({ onClose, onCreated }: ResearchDialogProps) {
             setError(null)
           }}
           minHeightClass="min-h-36"
-          ariaLabel="研究报告正文"
+          ariaLabel={t('研究报告正文')}
         />
         {error !== null && <p className="text-[11px] text-destructive">{error}</p>}
       </div>

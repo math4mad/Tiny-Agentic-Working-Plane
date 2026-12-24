@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import type { Task } from '@/domain/task'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 /** 输入投放区属性。 */
@@ -61,6 +62,7 @@ export function ChatComposer({
   onStop,
   onShowTasks,
 }: ChatComposerProps) {
+  const { t } = useT()
   const [dragOver, setDragOver] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
 
@@ -81,7 +83,7 @@ export function ChatComposer({
       <div className="relative">
         <div className="pointer-events-none absolute -top-7 right-4 z-10 hidden items-center gap-1 rounded-xl border border-dashed border-primary/40 bg-card px-2 py-0.5 text-[10px] text-primary/85 shadow-xs sm:flex">
           <MousePointer2 className="size-3" />
-          拖入即可开始任务
+          {t('拖入即可开始任务')}
           <svg
             viewBox="0 0 28 18"
             aria-hidden="true"
@@ -132,8 +134,8 @@ export function ChatComposer({
                 <span className="truncate">Task · {task.title}</span>
                 <button
                   type="button"
-                  aria-label={`移除关联任务 ${task.title}`}
-                  title="移除"
+                  aria-label={t('移除关联任务 {{title}}', { title: task.title })}
+                  title={t('移除')}
                   onClick={() => onDetachTask(task.id)}
                   className="ml-0.5 flex size-3.5 shrink-0 items-center justify-center rounded hover:bg-primary/15"
                 >
@@ -166,17 +168,17 @@ export function ChatComposer({
               placeholder={
                 ready
                   ? 'Type message or drop task card here...'
-                  : '常驻 Agent 仅在 TinyJS 桌面端可用'
+                  : t('常驻 Agent 仅在 TinyJS 桌面端可用')
               }
-              aria-label="给 pi 发消息"
+              aria-label={t('给 pi 发消息')}
               disabled={!ready}
               className="max-h-[110px] min-h-5 min-w-0 flex-1 resize-none bg-transparent text-[12.5px] leading-5 outline-none placeholder:text-muted-foreground/55 disabled:cursor-not-allowed"
             />
             {sending ? (
               <button
                 type="button"
-                aria-label="停止运行"
-                title="停止"
+                aria-label={t('停止运行')}
+                title={t('停止')}
                 onClick={onStop}
                 className="flex size-7 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
@@ -185,8 +187,8 @@ export function ChatComposer({
             ) : (
               <button
                 type="button"
-                aria-label="发送"
-                title="发送"
+                aria-label={t('发送')}
+                title={t('发送')}
                 disabled={!canSend}
                 onClick={onSubmit}
                 className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"

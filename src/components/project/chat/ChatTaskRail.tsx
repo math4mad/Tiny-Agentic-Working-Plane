@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { fetchGitTree } from '@/api/repo'
 import { sortTasks, type Task } from '@/domain/task'
+import { useT } from '@/i18n'
 import { PRIORITY_META, STATUS_META } from '@/lib/taskMeta'
 import { cn } from '@/lib/utils'
 import { ProposalPopover } from './ProposalPopover'
@@ -79,6 +80,7 @@ function RailTaskCard({
   onToggleExpand: () => void
   onAttachTask: (id: string) => void
 }) {
+  const { t, tText } = useT()
   const priority = PRIORITY_META[task.priority]
   const status = STATUS_META[task.status]
   const progress = progressForTask(task)
@@ -120,8 +122,8 @@ function RailTaskCard({
         <div className="flex shrink-0 items-center gap-0.5">
           <button
             type="button"
-            aria-label={`添加任务到对话 ${task.title}`}
-            title="添加到对话"
+            aria-label={t('添加任务到对话 {{title}}', { title: task.title })}
+            title={t('添加到对话')}
             onClick={(event) => {
               event.stopPropagation()
               onAttachTask(task.id)
@@ -132,8 +134,12 @@ function RailTaskCard({
           </button>
           <button
             type="button"
-            aria-label={expanded ? `收起提案 ${task.title}` : `展开提案 ${task.title}`}
-            title={expanded ? '收起提案' : '展开提案'}
+            aria-label={
+              expanded
+                ? t('收起提案 {{title}}', { title: task.title })
+                : t('展开提案 {{title}}', { title: task.title })
+            }
+            title={expanded ? t('收起提案') : t('展开提案')}
             onClick={(event) => {
               event.stopPropagation()
               onToggleExpand()
@@ -146,8 +152,8 @@ function RailTaskCard({
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1 pl-5.5">
-        <MiniTag tone="accent">{status.label}</MiniTag>
-        <MiniTag>{priority.label.replace('优先级', '')}</MiniTag>
+        <MiniTag tone="accent">{tText(status.label)}</MiniTag>
+        <MiniTag>{tText(priority.label).replace(/优先级$/, '')}</MiniTag>
         {task.tags.slice(0, 2).map((tag) => (
           <MiniTag key={tag}>{tag}</MiniTag>
         ))}
@@ -183,6 +189,7 @@ export function ChatTaskRail({
   agentVersion,
   agentRunning,
 }: ChatTaskRailProps) {
+  const { t } = useT()
   const [branch, setBranch] = useState('main')
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null)
   const [touchedExpanded, setTouchedExpanded] = useState(false)
@@ -265,8 +272,8 @@ export function ChatTaskRail({
         })}
         <button
           type="button"
-          aria-label="去 Board 看板新建任务"
-          title="去 Board 看板新建任务"
+          aria-label={t('去 Board 看板新建任务')}
+          title={t('去 Board 看板新建任务')}
           onClick={onSwitchBoard}
           className="ml-auto flex size-6 items-center justify-center rounded-lg border border-border/80 bg-background/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
@@ -277,9 +284,9 @@ export function ChatTaskRail({
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-4">
         {visibleTasks.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border/75 px-4 py-8 text-center">
-            <p className="text-[12px] font-medium text-foreground/80">还没有任务卡</p>
+            <p className="text-[12px] font-medium text-foreground/80">{t('还没有任务卡')}</p>
             <p className="text-[11px] leading-4 text-muted-foreground">
-              去 Board 看板创建任务后，可拖拽到这里关联对话。
+              {t('去 Board 看板创建任务后，可拖拽到这里关联对话。')}
             </p>
             <button
               type="button"
@@ -287,7 +294,7 @@ export function ChatTaskRail({
               className="mt-1 inline-flex h-7 items-center gap-1 rounded-lg bg-primary px-2.5 text-[11px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
               <Plus className="size-3" />
-              去 Board 看板
+              {t('去 Board 看板')}
             </button>
           </div>
         ) : (

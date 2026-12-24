@@ -3,12 +3,14 @@
  */
 import { Bot } from 'lucide-react'
 import { canUseResidentAgent } from '@/api/agent'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { agentActions } from '@/store/agentSlice'
 
 /** 侧栏常驻 Agent 按钮。 */
 export function ResidentAgentLauncher() {
+  const { t } = useT()
   const dispatch = useAppDispatch()
   const panelOpen = useAppSelector((state) => state.agent.panelOpen)
   const sending = useAppSelector((state) => state.agent.sending)
@@ -35,7 +37,7 @@ export function ResidentAgentLauncher() {
       )}
     >
       <Bot className="size-3.5" strokeWidth={2.2} />
-      常驻 Agent
+      {t('常驻 Agent')}
       <span className={cn('ml-auto size-1.5 rounded-full', dotClass)} />
       <span className="text-[10px] text-muted-foreground/60">⌘J</span>
     </button>

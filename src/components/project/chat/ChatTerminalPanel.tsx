@@ -4,6 +4,7 @@
 import { useMemo, useState } from 'react'
 import { Check, ChevronDown, ChevronUp, Copy, Terminal } from 'lucide-react'
 import type { AgentInfo } from '@/shared/agent'
+import { useT, type TranslateFn } from '@/i18n'
 import { copyToClipboard } from '@/lib/taskLink'
 import { cn } from '@/lib/utils'
 import type { AgentMessage } from '@/store/agentSlice'
@@ -31,6 +32,7 @@ function buildLogLines(
   sending: boolean,
   statusText: string | null,
   canUse: boolean,
+  t: TranslateFn,
 ): TerminalLogLine[] {
   const lines: TerminalLogLine[] = []
   const push = (kind: TerminalLogLine['kind'], text: string): void => {
@@ -39,19 +41,19 @@ function buildLogLines(
 
   push('cmd', `$ pi --mode rpc${info?.model ? ` --model ${info.model}` : ''}`)
   if (!canUse) {
-    push('warn', '常驻 Agent 仅在 TinyJS 桌面端可用')
+    push('warn', t('常驻 Agent 仅在 TinyJS 桌面端可用'))
   } else if (info === null) {
-    push('info', '正在检测 pi 运行时…')
+    push('info', t('正在检测 pi 运行时…'))
   } else if (!info.installed) {
-    push('error', '未检测到 pi CLI，请先安装并确保在 PATH 中')
+    push('error', t('未检测到 pi CLI，请先安装并确保在 PATH 中'))
   } else {
-    push('ok', `pi ${info.version ?? ''} · 已就绪`)
+    push('ok', `pi ${info.version ?? ''} · ${t('已就绪')}`)
     if (info.cwd.length > 0) push('info', `cwd ${info.cwd}`)
     push(
       'info',
       info.sessionId !== null ? `session ${info.sessionId.slice(0, 8)}` : 'session new',
     )
-    if (info.loggedIn === false) push('warn', '未检测到 ~/.pi/agent/auth.json 登录凭证')
+    if (info.loggedIn === false) push('warn', t('未检测到 ~/.pi/agent/auth.json 登录凭证'))
   }
 
   for (const message of messages) {
@@ -80,11 +82,12 @@ export function ChatTerminalPanel({
   statusText,
   canUse,
 }: ChatTerminalPanelProps) {
+  const { t } = useT()
   const [collapsed, setCollapsed] = useState(false)
   const [copied, setCopied] = useState(false)
   const lines = useMemo(
-    () => buildLogLines(messages, info, sending, statusText, canUse),
-    [messages, info, sending, statusText, canUse],
+    () => buildLogLines(messages, info, sending, statusText, canUse, t),
+    [messages, info, sending, statusText, canUse, t],
   )
 
   const copyLogs = (): void => {
@@ -106,8 +109,8 @@ export function ChatTerminalPanel({
         <div className="ml-auto flex items-center gap-0.5">
           <button
             type="button"
-            aria-label="复制日志"
-            title="复制日志"
+            aria-label={t('复制日志')}
+            title={t('复制日志')}
             onClick={copyLogs}
             className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
@@ -115,8 +118,8 @@ export function ChatTerminalPanel({
           </button>
           <button
             type="button"
-            aria-label={collapsed ? '展开日志' : '折叠日志'}
-            title={collapsed ? '展开' : '折叠'}
+            aria-label={collapsed ? t('展开日志') : t('折叠日志')}
+            title={collapsed ? t('展开') : t('折叠')}
             onClick={() => setCollapsed((value) => !value)}
             className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >

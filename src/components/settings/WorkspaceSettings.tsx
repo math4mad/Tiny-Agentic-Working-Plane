@@ -17,6 +17,7 @@ import {
   fetchWorkspaceInfo,
 } from '@/api/workspace'
 import type { ContextKind, ContextMap, ResearchReport, WorkspaceInfo } from '@/shared/workspaceApi'
+import { useT } from '@/i18n'
 import { useAppDispatch } from '@/store/hooks'
 import { todoActions } from '@/store/todoSlice'
 import { SettingsSection } from './SettingsShared'
@@ -41,6 +42,7 @@ const KIND_FILTERS: ReadonlyArray<ContextKind | 'all'> = [
 
 /** 工作区分区。 */
 export function WorkspaceSettings() {
+  const { t, tText } = useT()
   const dispatch = useAppDispatch()
   const [info, setInfo] = useState<WorkspaceInfo | null>(null)
   const [context, setContext] = useState<ContextMap | null>(null)
@@ -67,11 +69,11 @@ export function WorkspaceSettings() {
       setReports(nextReports)
       if (nextInfo !== null) setRootInput(nextInfo.rootDir)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '读取工作区失败')
+      setError(cause instanceof Error ? cause.message : t('读取工作区失败'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void reload()
@@ -83,17 +85,17 @@ export function WorkspaceSettings() {
     void changeWorkspaceRoot(rootInput)
       .then((next) => {
         if (next === null) {
-          setError('切换工作区仅在桌面端可用')
+          setError(t('切换工作区仅在桌面端可用'))
           return
         }
         setInfo(next)
         setRootInput(next.rootDir)
-        setNotice('已切换工作区，任务列表已重新加载')
+        setNotice(t('已切换工作区，任务列表已重新加载'))
         dispatch(todoActions.loadRequested())
         void reload()
       })
       .catch((cause: unknown) => {
-        setError(cause instanceof Error ? cause.message : '切换失败')
+        setError(cause instanceof Error ? cause.message : t('切换失败'))
       })
   }
 
@@ -111,24 +113,24 @@ export function WorkspaceSettings() {
 
   return (
     <div className="space-y-6">
-      {loading && <p className="text-[12px] text-muted-foreground">正在读取工作区…</p>}
+      {loading && <p className="text-[12px] text-muted-foreground">{t('正在读取工作区…')}</p>}
 
       {!loading && info === null && (
         <div className="rounded-xl border border-dashed border-border px-3 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
-          浏览器预览使用 localStorage；工作区目录、上下文地图与研究报告仅在桌面端可用。
+          {t('浏览器预览使用 localStorage；工作区目录、上下文地图与研究报告仅在桌面端可用。')}
         </div>
       )}
 
       {info !== null && (
         <SettingsSection
-          title="仓库目录"
-          hint="数据随 Git 仓库走：任务、备忘录与报告保存在仓库内的 .agentworkingplane/。"
+          title={t('仓库目录')}
+          hint={t('数据随 Git 仓库走：任务、备忘录与报告保存在仓库内的 .agentworkingplane/。')}
           scope="workspace"
         >
           <div className="flex flex-col gap-2 rounded-xl border border-border/80 bg-card p-3">
             <div className="flex items-center gap-1.5 text-[12px] font-medium">
               <FolderOpen className="size-3.5 text-muted-foreground" />
-              当前数据目录
+              {t('当前数据目录')}
             </div>
             <p
               className="truncate font-mono text-[10.5px] text-muted-foreground"
@@ -140,11 +142,11 @@ export function WorkspaceSettings() {
               <Input
                 value={rootInput}
                 onChange={(event) => setRootInput(event.target.value)}
-                aria-label="工作区根目录"
+                aria-label={t('工作区根目录')}
                 className="h-7 font-mono text-[11px]"
               />
               <Button size="sm" variant="outline" onClick={switchRoot}>
-                切换
+                {t('切换')}
               </Button>
             </div>
             <p className="text-[10.5px] text-muted-foreground/70">
@@ -158,12 +160,12 @@ export function WorkspaceSettings() {
 
       {context !== null && (
         <SettingsSection
-          title="上下文地图"
-          hint="供 Agent 与人类检索的可披露上下文，摘要优先。"
+          title={t('上下文地图')}
+          hint={t('供 Agent 与人类检索的可披露上下文，摘要优先。')}
           scope="workspace"
           action={
             <span className="text-[10.5px] text-muted-foreground tabular-nums">
-              {context.entries.length} 条
+              {t('{{n}} 条', { n: context.entries.length })}
             </span>
           }
         >
@@ -180,14 +182,14 @@ export function WorkspaceSettings() {
                       : 'rounded-full border border-border/70 px-2 py-0.5 text-[10.5px] text-muted-foreground hover:bg-accent'
                   }
                 >
-                  {kind === 'all' ? '全部' : KIND_LABEL[kind]}
+                  {kind === 'all' ? t('全部') : tText(KIND_LABEL[kind])}
                 </button>
               ))}
             </div>
 
             {entries.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border px-3 py-2.5 text-[11px] text-muted-foreground/80">
-                还没有可披露的上下文；添加任务备注、备忘录或研究报告后会出现在这里。
+                {t('还没有可披露的上下文；添加任务备注、备忘录或研究报告后会出现在这里。')}
               </p>
             ) : (
               <ul className="flex flex-col divide-y divide-border/60 rounded-xl border border-border/70 bg-card">
@@ -197,7 +199,7 @@ export function WorkspaceSettings() {
                       variant="outline"
                       className="mt-0.5 h-4 shrink-0 rounded border-border/70 px-1 text-[9.5px] font-normal text-muted-foreground"
                     >
-                      {KIND_LABEL[entry.kind]}
+                      {tText(KIND_LABEL[entry.kind])}
                     </Badge>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[11.5px]">{entry.title}</p>
@@ -219,8 +221,8 @@ export function WorkspaceSettings() {
 
       {info !== null && (
         <SettingsSection
-          title="研究报告"
-          hint="Research 文件夹用于沉淀调研结论，可在此新建或阅读。"
+          title={t('研究报告')}
+          hint={t('Research 文件夹用于沉淀调研结论，可在此新建或阅读。')}
           scope="workspace"
           action={
             <button
@@ -229,13 +231,13 @@ export function WorkspaceSettings() {
               className="flex items-center gap-0.5 rounded-full border border-dashed border-border px-2 py-0.5 text-[10.5px] text-muted-foreground hover:border-primary/50 hover:text-foreground"
             >
               <Plus className="size-2.5" />
-              新建报告
+              {t('新建报告')}
             </button>
           }
         >
           {reports.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border px-3 py-2.5 text-[11px] text-muted-foreground/80">
-              还没有报告；点击「新建报告」开始记录调研结论。
+              {t('还没有报告；点击「新建报告」开始记录调研结论。')}
             </p>
           ) : (
             <ul className="flex flex-col divide-y divide-border/60 rounded-xl border border-border/70 bg-card">

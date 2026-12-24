@@ -15,6 +15,7 @@ import {
 import { MarkdownView } from '@/components/MarkdownView'
 import { Button } from '@/components/ui/button'
 import { fetchReadme } from '@/api/repo'
+import { useT } from '@/i18n'
 import type { ReadmeResult } from '@/shared/repoApi'
 import { cn } from '@/lib/utils'
 
@@ -40,6 +41,7 @@ export function PanelShell({
   onRefresh?: () => void
   children: ReactNode
 }) {
+  const { t } = useT()
   const Icon = icon
   return (
     <section className="flex min-h-0 w-full flex-1 flex-col overflow-hidden px-7 pb-5">
@@ -53,7 +55,7 @@ export function PanelShell({
               variant="ghost"
               size="icon-sm"
               className="ml-auto text-muted-foreground"
-              aria-label="刷新"
+              aria-label={t('刷新')}
               onClick={onRefresh}
             >
               <RefreshCw className="size-3.5" />
@@ -94,6 +96,7 @@ export function SortToggle({
   descendingLabel?: string
   ascendingLabel?: string
 }) {
+  const { tText } = useT()
   return (
     <div className="ml-auto flex items-center gap-1">
       <button
@@ -107,7 +110,7 @@ export function SortToggle({
         )}
       >
         <ArrowDownWideNarrow className="size-3.5" />
-        {descendingLabel}
+        {tText(descendingLabel)}
       </button>
       <button
         type="button"
@@ -120,7 +123,7 @@ export function SortToggle({
         )}
       >
         <ArrowUpNarrowWide className="size-3.5" />
-        {ascendingLabel}
+        {tText(ascendingLabel)}
       </button>
     </div>
   )
@@ -128,6 +131,7 @@ export function SortToggle({
 
 /** Overview：渲染工作区根目录的 README。 */
 export function ReadmePanel() {
+  const { t } = useT()
   const [readme, setReadme] = useState<ReadmeResult | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -146,16 +150,16 @@ export function ReadmePanel() {
     <PanelShell
       icon={FileText}
       title="README"
-      hint={readme?.exists === true && readme.name !== null ? readme.name : '项目说明'}
+      hint={readme?.exists === true && readme.name !== null ? readme.name : t('项目说明')}
       onRefresh={load}
     >
       {loading ? (
-        <Hint>正在读取 README…</Hint>
+        <Hint>{t('正在读取 README…')}</Hint>
       ) : readme === null ? (
-        <Hint>README 仅桌面端可渲染。</Hint>
+        <Hint>{t('README 仅桌面端可渲染。')}</Hint>
       ) : !readme.exists ? (
         <Hint>
-          工作区根目录下没有 `README.md`。在 `&lt;workspace&gt;/README.md` 写项目说明后会自动出现在这里。
+          {t('工作区根目录下没有 `README.md`。在 `&lt;workspace&gt;/README.md` 写项目说明后会自动出现在这里。')}
         </Hint>
       ) : (
         <article className="px-4 py-3 pb-6">
@@ -168,13 +172,14 @@ export function ReadmePanel() {
 
 /** TimeLine：暂留页面。 */
 export function TimelinePanel() {
+  const { t } = useT()
   return (
-    <PanelShell icon={ScrollText} title="TimeLine" hint="暂留页面">
+    <PanelShell icon={ScrollText} title="TimeLine" hint={t('暂留页面')}>
       <div className="mt-2 flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/70 px-6 py-12 text-center">
         <ScrollText className="size-6 text-muted-foreground/40" />
-        <p className="text-[13px] text-foreground/80">TimeLine 暂留</p>
+        <p className="text-[13px] text-foreground/80">{t('TimeLine 暂留')}</p>
         <p className="max-w-90 text-[11.5px] leading-5 text-muted-foreground">
-          后续会把 Stage 推进、Git 提交、任务完成与评论合并成一条时间轴；当前先保留入口。
+          {t('后续会把 Stage 推进、Git 提交、任务完成与评论合并成一条时间轴；当前先保留入口。')}
         </p>
       </div>
     </PanelShell>

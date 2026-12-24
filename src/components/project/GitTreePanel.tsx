@@ -5,11 +5,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { GitBranch, GitCommitHorizontal } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { fetchGitTree } from '@/api/repo'
+import { useT } from '@/i18n'
 import type { GitTree } from '@/shared/repoApi'
 import { Hint, PanelShell, stamp } from './ProjectPanels'
 
 /** Git Tree：提交列表 + worktree。 */
 export function GitTreePanel() {
+  const { t } = useT()
   const [tree, setTree] = useState<GitTree | null>(null)
   const [loading, setLoading] = useState(true)
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -31,18 +33,22 @@ export function GitTreePanel() {
       title="Git Tree"
       hint={
         tree?.isRepo === true
-          ? `${tree.commits.length} 提交 · ${tree.worktrees.length} worktree · 分支 ${tree.branch ?? 'detached'}`
-          : '仓库提交与 worktree'
+          ? t('{{commits}} 提交 · {{worktrees}} worktree · 分支 {{branch}}', {
+              commits: tree.commits.length,
+              worktrees: tree.worktrees.length,
+              branch: tree.branch ?? 'detached',
+            })
+          : t('仓库提交与 worktree')
       }
       onRefresh={load}
     >
       {loading ? (
-        <Hint>正在读取 Git 信息…</Hint>
+        <Hint>{t('正在读取 Git 信息…')}</Hint>
       ) : tree === null ? (
-        <Hint>Git 信息仅桌面端可用。</Hint>
+        <Hint>{t('Git 信息仅桌面端可用。')}</Hint>
       ) : !tree.isRepo ? (
         <Hint>
-          工作区根目录不是 Git 仓库。
+          {t('工作区根目录不是 Git 仓库。')}
           {tree.error !== null && <span className="block pt-1 text-[10.5px]">{tree.error}</span>}
         </Hint>
       ) : (

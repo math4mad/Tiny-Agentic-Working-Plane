@@ -6,6 +6,7 @@ import * as E from 'fp-ts/Either'
 import { CalendarDays, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useT } from '@/i18n'
 import { addDays, formatDueDate, todayIso } from '@/domain/date'
 import { parseQuickAdd } from '@/domain/quickAdd'
 import type { TaskBucket } from '@/domain/task'
@@ -44,6 +45,7 @@ export function QuickAdd({
 }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const { lang, t, tText } = useT()
   const dispatch = useAppDispatch()
 
   const parsed = parseQuickAdd(value)
@@ -54,7 +56,7 @@ export function QuickAdd({
     event.preventDefault()
     const title = parsed.title.trim()
     if (title.length === 0) {
-      setError('请输入任务标题')
+      setError(t('请输入任务标题'))
       return
     }
 
@@ -65,7 +67,7 @@ export function QuickAdd({
       dueDate,
     })
     if (E.isLeft(validated)) {
-      setError(validated.left[0].message)
+      setError(tText(validated.left[0].message))
       return
     }
 
@@ -84,20 +86,20 @@ export function QuickAdd({
             setValue(event.target.value)
             if (error) setError(null)
           }}
-          placeholder="新建任务，例如：整理周会纪要 明天"
-          aria-label="新建任务"
+          placeholder={t('新建任务，例如：整理周会纪要 明天')}
+          aria-label={t('新建任务')}
           className="h-9 flex-1 border-0 bg-transparent px-0 text-[14.5px] shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
           autoComplete="off"
         />
         {dueDate !== null && (
           <span className="flex shrink-0 items-center gap-1 text-[11px] text-primary">
             <CalendarDays className="size-3.5" />
-            {formatDueDate(dueDate)}
+            {formatDueDate(dueDate, new Date(), lang)}
           </span>
         )}
         {value.trim().length > 0 && (
           <Button type="submit" variant="ghost" size="xs" className="shrink-0 text-muted-foreground">
-            回车添加
+            {t('回车添加')}
           </Button>
         )}
       </div>

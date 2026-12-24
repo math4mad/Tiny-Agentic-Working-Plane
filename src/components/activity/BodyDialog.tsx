@@ -6,6 +6,7 @@ import { Check, Link2 } from 'lucide-react'
 import { MarkdownView } from '@/components/MarkdownView'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
+import { useT } from '@/i18n'
 import { copyToClipboard } from '@/lib/taskLink'
 
 /** 正文弹层属性。 */
@@ -18,6 +19,7 @@ export interface BodyDialogProps {
 
 /** 读取并渲染 Markdown 正文。 */
 export function BodyDialog({ title, uri, load, onClose }: BodyDialogProps) {
+  const { t } = useT()
   const [body, setBody] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -36,7 +38,7 @@ export function BodyDialog({ title, uri, load, onClose }: BodyDialogProps) {
         if (alive) setBody(text)
       })
       .catch((cause: unknown) => {
-        if (alive) setError(cause instanceof Error ? cause.message : '读取正文失败')
+        if (alive) setError(cause instanceof Error ? cause.message : t('读取正文失败'))
       })
     return () => {
       alive = false
@@ -65,10 +67,10 @@ export function BodyDialog({ title, uri, load, onClose }: BodyDialogProps) {
             }}
           >
             {copied ? <Check className="size-3.5" /> : <Link2 className="size-3.5" />}
-            {copied ? '已复制 URI' : '复制 URI'}
+            {copied ? t('已复制 URI') : t('复制 URI')}
           </Button>
           <Button size="sm" onClick={onClose}>
-            关闭
+            {t('关闭')}
           </Button>
         </>
       }
@@ -76,7 +78,7 @@ export function BodyDialog({ title, uri, load, onClose }: BodyDialogProps) {
       {error !== null ? (
         <p className="text-[12px] text-destructive">{error}</p>
       ) : body === null ? (
-        <p className="text-[12px] text-muted-foreground">正在读取正文…</p>
+        <p className="text-[12px] text-muted-foreground">{t('正在读取正文…')}</p>
       ) : (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-end gap-1">
@@ -89,7 +91,7 @@ export function BodyDialog({ title, uri, load, onClose }: BodyDialogProps) {
                   : 'rounded px-2 py-0.5 text-[10.5px] text-muted-foreground hover:text-foreground'
               }
             >
-              渲染
+              {t('渲染')}
             </button>
             <button
               type="button"
@@ -100,7 +102,7 @@ export function BodyDialog({ title, uri, load, onClose }: BodyDialogProps) {
                   : 'rounded px-2 py-0.5 text-[10.5px] text-muted-foreground hover:text-foreground'
               }
             >
-              原文
+              {t('原文')}
             </button>
           </div>
 

@@ -4,6 +4,7 @@
 import { motion } from 'motion/react'
 import { X } from 'lucide-react'
 import type { Task } from '@/domain/task'
+import { useT, type TranslateFn, type TranslateTextFn } from '@/i18n'
 import { PRIORITY_META, STATUS_META } from '@/lib/taskMeta'
 
 /** 展开提案卡片属性。 */
@@ -19,31 +20,42 @@ export interface ProposalPopoverProps {
 }
 
 /** 把任务内容整理成三块提案信息；没有备注时给出默认验收说明。 */
-function proposalSections(task: Task, projectName: string, areaName: string) {
+function proposalSections(
+  task: Task,
+  projectName: string,
+  areaName: string,
+  t: TranslateFn,
+  tText: TranslateTextFn,
+) {
   const contextLines = [
-    `项目：${projectName}${areaName.length > 0 ? ` · ${areaName}` : ''}`,
-    `状态：${STATUS_META[task.status].label} · 优先级：${PRIORITY_META[task.priority].label}`,
+    t('项目：{{value}}', {
+      value: `${projectName}${areaName.length > 0 ? ` · ${areaName}` : ''}`,
+    }),
+    t('状态：{{status}} · 优先级：{{priority}}', {
+      status: tText(STATUS_META[task.status].label),
+      priority: tText(PRIORITY_META[task.priority].label),
+    }),
   ]
-  if (task.tags.length > 0) contextLines.push(`标签：${task.tags.join(' / ')}`)
+  if (task.tags.length > 0) contextLines.push(t('标签：{{tags}}', { tags: task.tags.join(' / ') }))
   if (task.notes.trim().length > 0) contextLines.push(task.notes.trim().slice(0, 120))
   return [
     {
       index: '1',
-      title: '问题 Problem',
+      title: t('问题 Problem'),
       lines: [task.title],
     },
     {
       index: '2',
-      title: '上下文 Context',
+      title: t('上下文 Context'),
       lines: contextLines,
     },
     {
       index: '3',
-      title: '待完成内容 Deliverables & Acceptance',
+      title: t('待完成内容 Deliverables & Acceptance'),
       lines: [
-        `交付：${task.title}`,
-        '验收：状态更新为已完成，并留下提交记录',
-        '协作：讨论与结论写回任务活动流',
+        t('交付：{{title}}', { title: task.title }),
+        t('验收：状态更新为已完成，并留下提交记录'),
+        t('协作：讨论与结论写回任务活动流'),
       ],
     },
   ]
@@ -51,7 +63,8 @@ function proposalSections(task: Task, projectName: string, areaName: string) {
 
 /** 浮在右侧任务栏上方的展开卡片。 */
 export function ProposalPopover({ task, projectName, areaName, onClose }: ProposalPopoverProps) {
-  const sections = proposalSections(task, projectName, areaName)
+  const { t, tText } = useT()
+  const sections = proposalSections(task, projectName, areaName, t, tText)
   return (
     <motion.aside
       initial={{ opacity: 0, y: -4, scale: 0.98 }}
@@ -66,7 +79,7 @@ export function ProposalPopover({ task, projectName, areaName, onClose }: Propos
         <button
           type="button"
           onClick={onClose}
-          aria-label="收起提案卡片"
+          aria-label={t('收起提案卡片')}
           className="ml-auto flex size-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <X className="size-3" />

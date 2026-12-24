@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { CopyTaskLink } from '@/components/CopyTaskLink'
 import { TaskContextMenu } from '@/components/TaskContextMenu'
+import { useT } from '@/i18n'
 import { formatDueDate } from '@/domain/date'
 import { tagMeta } from '@/domain/tags'
 import { isOverdue, type Task } from '@/domain/task'
@@ -24,6 +25,7 @@ export interface TaskRowProps {
 
 /** 单条任务行：勾选、标题、备注、标签与到期日；右键打开完整操作菜单。 */
 export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
+  const { lang, t, tText } = useT()
   const completed = task.status === 'completed'
   const overdue = isOverdue(task, new Date())
   const projects = useAppSelector(selectProjects)
@@ -53,7 +55,11 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
       >
         <Checkbox
           checked={completed}
-          aria-label={completed ? `取消完成 ${task.title}` : `完成 ${task.title}`}
+          aria-label={
+            completed
+              ? t('取消完成 {{title}}', { title: task.title })
+              : t('完成 {{title}}', { title: task.title })
+          }
           className="mt-0.75 size-4.5 rounded-full border-[1.5px] border-input/80 shadow-none"
           onClick={(event) => event.stopPropagation()}
           onCheckedChange={(checked) => onToggle(task, checked === true)}
@@ -63,7 +69,7 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
           <div className="flex items-baseline gap-2">
             {task.pinned && (
               <Pin
-                aria-label="已置顶"
+                aria-label={t('已置顶')}
                 className="size-3 shrink-0 self-center fill-primary/20 text-primary"
               />
             )}
@@ -83,7 +89,7 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
                 )}
               >
                 {overdue && <Flag className="size-3" />}
-                {formatDueDate(task.dueDate, new Date())}
+                {formatDueDate(task.dueDate, new Date(), lang)}
               </span>
             )}
           </div>
@@ -96,7 +102,7 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
 
           <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
             <span className={cn('size-1.5 shrink-0 rounded-full', priority.dotClass)} />
-            <span className={completed ? undefined : priority.textClass}>{priority.label}</span>
+            <span className={completed ? undefined : priority.textClass}>{tText(priority.label)}</span>
             {project !== null && (
               <>
                 <span className="text-border">·</span>
@@ -108,7 +114,7 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
                 variant="outline"
                 className="h-4.25 rounded-md border-sky-600/30 px-1.5 text-[10px] font-normal text-sky-600"
               >
-                进行中
+                {t('进行中')}
               </Badge>
             )}
           </div>

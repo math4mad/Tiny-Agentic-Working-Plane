@@ -21,6 +21,7 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
 import type { Task } from '@/domain/task'
+import { useT } from '@/i18n'
 import { useTaskMenuActions } from '@/hooks/useTaskMenuActions'
 
 /** 任务右键菜单属性。 */
@@ -33,6 +34,7 @@ export interface TaskContextMenuProps {
 
 /** 用右键菜单包裹任务内容；菜单顺序与 Tiny-Todo 的 TaskRowMenu 一致。 */
 export function TaskContextMenu({ task, children }: TaskContextMenuProps) {
+  const { t } = useT()
   const actions = useTaskMenuActions(task)
 
   return (
@@ -41,34 +43,34 @@ export function TaskContextMenu({ task, children }: TaskContextMenuProps) {
       <ContextMenuContent className="w-60">
         <ContextMenuItem onSelect={actions.startPi}>
           <Sparkles />
-          让 pi 开始做这张卡
+          {t('让 pi 开始做这张卡')}
         </ContextMenuItem>
         <ContextMenuItem onSelect={actions.toggleComplete}>
           {actions.done ? <Circle /> : <CheckCircle2 />}
-          {actions.done ? '标记为未完成' : '标记为完成'}
+          {actions.done ? t('标记为未完成') : t('标记为完成')}
         </ContextMenuItem>
         <ContextMenuItem onSelect={actions.togglePin}>
           {actions.pinned ? <PinOff /> : <Pin />}
-          {actions.pinned ? '取消置顶' : '置顶'}
+          {actions.pinned ? t('取消置顶') : t('置顶')}
         </ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem onSelect={actions.scheduleToday}>安排到今天</ContextMenuItem>
-        <ContextMenuItem onSelect={actions.scheduleTomorrow}>安排到明天</ContextMenuItem>
-        <ContextMenuItem onSelect={actions.scheduleSomeday}>移到“某天”</ContextMenuItem>
-        <ContextMenuItem onSelect={actions.clearSchedule}>清除日期</ContextMenuItem>
+        <ContextMenuItem onSelect={actions.scheduleToday}>{t('安排到今天')}</ContextMenuItem>
+        <ContextMenuItem onSelect={actions.scheduleTomorrow}>{t('安排到明天')}</ContextMenuItem>
+        <ContextMenuItem onSelect={actions.scheduleSomeday}>{t('移到“某天”')}</ContextMenuItem>
+        <ContextMenuItem onSelect={actions.clearSchedule}>{t('清除日期')}</ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem onSelect={actions.copyMarkdownLink}>
           <Link2 />
-          复制为链接（标题+链接）
+          {t('复制为链接（标题+链接）')}
         </ContextMenuItem>
         <ContextMenuItem onSelect={actions.copyUri}>
           <Copy />
-          复制链接
+          {t('复制链接')}
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem variant="destructive" onSelect={actions.remove}>
           <Trash2 />
-          删除
+          {t('删除')}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

@@ -5,6 +5,7 @@
  * 用 React 元素而不是 `dangerouslySetInnerHTML`，避免把用户输入当 HTML 执行。
  */
 import { Fragment, useMemo, type ReactNode } from 'react'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 /** 解析后的块。 */
@@ -170,10 +171,13 @@ export interface MarkdownViewProps {
 
 /** 渲染 Markdown；空内容显示占位提示。 */
 export function MarkdownView({ markdown, className }: MarkdownViewProps) {
+  const { t } = useT()
   const blocks = useMemo(() => parseBlocks(markdown), [markdown])
 
   if (blocks.length === 0) {
-    return <p className={cn('text-[12px] text-muted-foreground/70', className)}>暂无内容</p>
+    return (
+      <p className={cn('text-[12px] text-muted-foreground/70', className)}>{t('暂无内容')}</p>
+    )
   }
 
   return (

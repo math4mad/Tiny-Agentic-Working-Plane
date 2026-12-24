@@ -8,10 +8,12 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { uiActions, type SettingsSectionId } from '@/store/uiSlice'
 import { AgentSettings } from './AgentSettings'
 import { AppearanceSettings } from './AppearanceSettings'
+import { LanguageSettings } from './LanguageSettings'
 import { ResidentAgentSettings } from './ResidentAgentSettings'
 import { SettingsNav } from './SettingsNav'
 import { SETTINGS_SECTIONS } from './registry'
@@ -22,6 +24,8 @@ function SectionContent({ id }: { id: SettingsSectionId }) {
   switch (id) {
     case 'appearance':
       return <AppearanceSettings />
+    case 'language':
+      return null
     case 'workspace':
       return <WorkspaceSettings />
     case 'agent':
@@ -36,6 +40,7 @@ export function SettingsPanel() {
   const dispatch = useAppDispatch()
   const open = useAppSelector((state) => state.ui.settingsOpen)
   const active = useAppSelector((state) => state.ui.settingsSection)
+  const { t, tText } = useT()
   const section = SETTINGS_SECTIONS.find((item) => item.id === active) ?? SETTINGS_SECTIONS[0]
 
   useEffect(() => {
@@ -65,18 +70,18 @@ export function SettingsPanel() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="设置"
+        aria-label={t('设置')}
         className="flex h-[min(78vh,660px)] w-[min(94vw,880px)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex shrink-0 items-start justify-between gap-3 px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-[16px] font-semibold">设置</h2>
+            <h2 className="text-[16px] font-semibold">{t('设置')}</h2>
             <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-              偏好、工作区与 Agent 连接
+              {t('偏好、工作区与 Agent 连接')}
             </p>
           </div>
-          <Button variant="ghost" size="icon-sm" aria-label="关闭设置" onClick={close}>
+          <Button variant="ghost" size="icon-sm" aria-label={t('关闭设置')} onClick={close}>
             <X className="size-4" />
           </Button>
         </div>
@@ -87,11 +92,17 @@ export function SettingsPanel() {
             onSelect={(id) => dispatch(uiActions.settingsSectionChanged(id))}
           />
           <div className="min-w-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5">
-            <div className="mb-5">
-              <h3 className="text-[14px] font-semibold">{section.label}</h3>
-              <p className="mt-0.5 text-[11.5px] text-muted-foreground">{section.hint}</p>
-            </div>
-            <SectionContent id={active} />
+            {active === 'language' ? (
+              <LanguageSettings />
+            ) : (
+              <>
+                <div className="mb-5">
+                  <h3 className="text-[14px] font-semibold">{tText(section.label)}</h3>
+                  <p className="mt-0.5 text-[11.5px] text-muted-foreground">{tText(section.hint)}</p>
+                </div>
+                <SectionContent id={active} />
+              </>
+            )}
           </div>
         </div>
       </div>

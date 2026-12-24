@@ -3,6 +3,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
+import { useT } from '@/i18n'
 import type { SettingsSectionId } from '@/store/uiSlice'
 import { cn } from '@/lib/utils'
 import {
@@ -23,6 +24,7 @@ function NavItem({
   onSelect: () => void
 }) {
   const Icon = section.icon
+  const { tText } = useT()
   return (
     <button
       type="button"
@@ -36,7 +38,7 @@ function NavItem({
       )}
     >
       <Icon className="size-3.5 shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{section.label}</span>
+      <span className="min-w-0 flex-1 truncate">{tText(section.label)}</span>
     </button>
   )
 }
@@ -50,12 +52,13 @@ export interface SettingsNavProps {
 /** 左侧分组导航与搜索框。 */
 export function SettingsNav({ active, onSelect }: SettingsNavProps) {
   const [query, setQuery] = useState('')
+  const { t, tText } = useT()
   const trimmed = query.trim()
-  const results = useMemo(() => filterSettingsSections(trimmed), [trimmed])
+  const results = useMemo(() => filterSettingsSections(trimmed, tText), [trimmed, tText])
 
   return (
     <nav
-      aria-label="设置导航"
+      aria-label={t('设置导航')}
       className="flex w-48 shrink-0 flex-col border-r border-border/70 bg-muted/20"
     >
       <div className="shrink-0 border-b border-border/70 p-2.5">
@@ -71,8 +74,8 @@ export function SettingsNav({ active, onSelect }: SettingsNavProps) {
                 setQuery('')
               }
             }}
-            placeholder="搜索设置"
-            aria-label="搜索设置"
+            placeholder={t('搜索设置')}
+            aria-label={t('搜索设置')}
             spellCheck={false}
             className="h-8 w-full rounded-lg border border-border/70 bg-card pr-2 pl-8 text-[11.5px] text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
           />
@@ -94,7 +97,7 @@ export function SettingsNav({ active, onSelect }: SettingsNavProps) {
             </div>
           ) : (
             <p className="px-2 py-3 text-[11.5px] leading-relaxed text-muted-foreground">
-              没有匹配「{trimmed}」的设置项。
+              {t('没有匹配「{{query}}」的设置项。', { query: trimmed })}
             </p>
           )
         ) : (
@@ -105,7 +108,7 @@ export function SettingsNav({ active, onSelect }: SettingsNavProps) {
               return (
                 <div key={group.id} className="flex flex-col gap-0.5">
                   <p className="px-2.5 pb-0.5 text-[10px] font-semibold tracking-[0.1em] text-muted-foreground/70 uppercase">
-                    {group.label}
+                    {tText(group.label)}
                   </p>
                   {sections.map((section) => (
                     <NavItem

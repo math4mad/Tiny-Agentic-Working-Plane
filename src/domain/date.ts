@@ -1,5 +1,6 @@
 // FP: fp-ts (Either) - 解析与校验自然语言日期，失败时返回可读错误。
 import * as E from 'fp-ts/Either'
+import type { Lang } from '../i18n/translations'
 
 /** ISO 日历日期（`yyyy-mm-dd`）。本项目所有“日期”都不带时间与时区。 */
 export type IsoDate = string
@@ -136,17 +137,32 @@ export function parseDueDate(
   return E.left(`无法识别的日期：${raw}`)
 }
 
-/** 把 ISO 日期格式化为 Things 风格的短标签（今天 / 明天 / 周四 / 2026年1月31日）。 */
-export function formatDueDate(iso: IsoDate, now: Date = new Date()): string {
+/** 把 ISO 日期格式化为 Things 风格的短标签（中文：今天 / 明天 / 周四 / 2026年1月31日；英文：Today / Tomorrow / Thu / Jan 31, 2026）。 */
+export function formatDueDate(
+  iso: IsoDate,
+  now: Date = new Date(),
+  lang: Lang = 'zh',
+): string {
   const today = todayIso(now)
-  if (iso === today) return '今天'
-  if (iso === addDays(today, 1)) return '明天'
-  if (iso === addDays(today, -1)) return '昨天'
+  if (lang === 'en') {
+    if (iso === today) return 'Today'
+    if (iso === addDays(today, 1)) return 'Tomorrow'
+    if (iso === addDays(today, -1)) return 'Yesterday'
+  } else {
+    if (iso === today) return '今天'
+    if (iso === addDays(today, 1)) return '明天'
+    if (iso === addDays(today, -1)) return '昨天'
+  }
 
   const date = fromIsoDate(iso)
   const diffDays = Math.round((date.getTime() - fromIsoDate(today).getTime()) / 86_400_000)
   if (diffDays > 1 && diffDays < 7) {
+    if (lang === 'en') return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()]
     return `周${'日一二三四五六'[date.getDay()]}`
+  }
+  if (lang === 'en') {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    return `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`
   }
   return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`
 }

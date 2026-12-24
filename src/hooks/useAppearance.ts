@@ -4,9 +4,11 @@
  * 选择「跟随系统」时监听系统主题变化，切换立即生效。
  */
 import { useEffect } from 'react'
+import { resolveLanguage } from '@/i18n/translations'
 import { useAppSelector } from '@/store/hooks'
 import {
   persistContrastPreference,
+  persistLanguagePreference,
   persistPalettePreference,
   persistTextScale,
   persistThemePreference,
@@ -18,6 +20,7 @@ export function useAppearance(): void {
   const palette = useAppSelector((state) => state.ui.palette)
   const textScale = useAppSelector((state) => state.ui.textScale)
   const contrast = useAppSelector((state) => state.ui.contrast)
+  const language = useAppSelector((state) => state.ui.language)
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -48,4 +51,9 @@ export function useAppearance(): void {
     document.documentElement.dataset.contrast = contrast
     persistContrastPreference(contrast)
   }, [contrast])
+
+  useEffect(() => {
+    document.documentElement.lang = resolveLanguage(language)
+    persistLanguagePreference(language)
+  }, [language])
 }

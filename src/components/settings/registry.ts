@@ -1,7 +1,8 @@
 /**
  * 设置面板的分区注册表：导航与搜索都从这里读取，新增分区只需追加一项。
  */
-import { Bot, MonitorCog, Plug, Settings2, type LucideIcon } from 'lucide-react'
+import { Bot, Languages, MonitorCog, Plug, Settings2, type LucideIcon } from 'lucide-react'
+import type { TranslateTextFn } from '@/i18n'
 import type { SettingsSectionId } from '@/store/uiSlice'
 
 /** 设置分区的分组 id。 */
@@ -39,7 +40,15 @@ export const SETTINGS_SECTIONS: ReadonlyArray<SettingsSectionDef> = [
     group: 'preferences',
     hint: '主题、配色、字号与对比度',
     icon: MonitorCog,
-    keywords: ['主题', '配色', '调色板', '字号', '对比度', '深色', '浅色', 'theme', 'palette'],
+    keywords: ['主题', '配色', '调色板', '字号', '对比度', '深色', '浅色', 'theme', 'palette', 'appearance'],
+  },
+  {
+    id: 'language',
+    label: '语言',
+    group: 'preferences',
+    hint: '只翻译应用界面，你写的内容保持原文。',
+    icon: Languages,
+    keywords: ['中文', '英文', '语言', '界面', '翻译', 'language', 'english', 'chinese', 'locale'],
   },
   {
     id: 'workspace',
@@ -67,12 +76,13 @@ export const SETTINGS_SECTIONS: ReadonlyArray<SettingsSectionDef> = [
   },
 ]
 
-/** 按关键词过滤设置分区；空查询返回全部分区。 */
-export function filterSettingsSections(query: string): SettingsSectionDef[] {
+/** 按关键词过滤设置分区；空查询返回全部分区（按当前语言翻译后匹配）。 */
+export function filterSettingsSections(query: string, t: TranslateTextFn): SettingsSectionDef[] {
   const keyword = query.trim().toLowerCase()
   if (keyword.length === 0) return [...SETTINGS_SECTIONS]
   return SETTINGS_SECTIONS.filter((section) => {
     const haystack = [section.label, section.hint, ...section.keywords]
+      .map((text) => t(text))
       .join(' ')
       .toLowerCase()
     return haystack.includes(keyword)

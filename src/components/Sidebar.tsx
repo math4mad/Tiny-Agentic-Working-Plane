@@ -21,6 +21,7 @@ import { AgentStatus } from '@/components/AgentStatus'
 import { ResidentAgentLauncher } from '@/components/agent/ResidentAgentLauncher'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { WorkspaceDialog, type WorkspaceDialogMode } from '@/components/WorkspaceDialog'
+import { useT } from '@/i18n'
 import { todayIso } from '@/domain/date'
 import { DEFAULT_TAGS } from '@/domain/tags'
 import { VIEW_IDS, VIEW_META, isViewId, viewCounts, type ViewId } from '@/domain/views'
@@ -65,6 +66,7 @@ function SidebarLink({
   active: boolean
 }) {
   const Icon = VIEW_ICONS[view]
+  const { tText } = useT()
   return (
     <Link
       to="/$view"
@@ -80,7 +82,7 @@ function SidebarLink({
         />
       )}
       <Icon className={cn('relative size-4 shrink-0', VIEW_ICON_CLASS[view])} strokeWidth={2.2} />
-      <span className="relative truncate">{VIEW_META[view].label}</span>
+      <span className="relative truncate">{tText(VIEW_META[view].label)}</span>
       {count > 0 &&
         (view === 'today' ? (
           <span className="relative ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-flag px-1 text-[10px] font-semibold text-white tabular-nums">
@@ -164,6 +166,7 @@ function TagLink({
 
 /** 左侧导航栏：智能视图 + Area/项目 + 底部 Agent 与外观。 */
 export function Sidebar() {
+  const { t } = useT()
   const tasks = useAppSelector(selectAllTasks)
   const areas = useAppSelector(selectAreas)
   const projects = useAppSelector(selectProjects)
@@ -220,7 +223,7 @@ export function Sidebar() {
         <div className="min-w-0">
           <p className="truncate text-[13.5px] leading-tight font-semibold">Working Plane</p>
           <p className="mt-0.5 truncate text-[10.5px] text-muted-foreground/75">
-            Human · Agent 协作工作台
+            {t('Human · Agent 协作工作台')}
           </p>
         </div>
       </div>
@@ -240,13 +243,13 @@ export function Sidebar() {
         <div className="mt-1.5 border-t border-sidebar-border/70 px-1 pt-2">
           <div className="flex items-center justify-between px-1.5 pb-1">
             <span className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/70 uppercase">
-              项目
+              {t('项目')}
             </span>
             <div className="flex items-center">
               <button
                 type="button"
-                aria-label="新建 Area"
-                title="新建 Area"
+                aria-label={t('新建 Area')}
+                title={t('新建 Area')}
                 className="flex size-6 items-center justify-center rounded text-muted-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-foreground"
                 onClick={() => setDialog('area')}
               >
@@ -254,8 +257,8 @@ export function Sidebar() {
               </button>
               <button
                 type="button"
-                aria-label="新建项目"
-                title="新建项目"
+                aria-label={t('新建项目')}
+                title={t('新建项目')}
                 className="flex size-6 items-center justify-center rounded text-muted-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-foreground"
                 onClick={() => setDialog('project')}
               >
@@ -272,7 +275,7 @@ export function Sidebar() {
                   {area.name}
                 </p>
                 {areaProjects.length === 0 ? (
-                  <p className="px-2.5 pb-1 text-[11px] text-muted-foreground/40">暂无项目</p>
+                  <p className="px-2.5 pb-1 text-[11px] text-muted-foreground/40">{t('暂无项目')}</p>
                 ) : (
                   areaProjects.map((project) => (
                     <ProjectLink
@@ -288,7 +291,7 @@ export function Sidebar() {
 
           {ungrouped.length > 0 && (
             <div className="mb-1">
-              <p className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground/80">未分组</p>
+              <p className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground/80">{t('未分组')}</p>
               {ungrouped.map((project) => (
                 <ProjectLink
                   key={project.id}
@@ -302,7 +305,7 @@ export function Sidebar() {
 
         <div className="mt-1 border-t border-sidebar-border/70 px-1 pt-2 pb-3">
           <p className="px-1.5 pb-1 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/70 uppercase">
-            标签
+            {t('标签')}
           </p>
           {tagRows.map((tag) => (
             <TagLink
@@ -328,7 +331,7 @@ export function Sidebar() {
           className="flex h-8 items-center gap-2 rounded-[7px] px-1.5 text-[12px] text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
         >
           <Settings className="size-3.5" strokeWidth={2.2} />
-          设置
+          {t('设置')}
           <span className="ml-auto text-[10px] text-muted-foreground/60">⌘,</span>
         </button>
       </div>

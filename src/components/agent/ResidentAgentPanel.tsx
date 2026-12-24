@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { canUseResidentAgent } from '@/api/agent'
+import { useT } from '@/i18n'
 import { AGENT_POLICY_META } from '@/shared/agent'
 import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
@@ -27,14 +28,15 @@ import { uiActions } from '@/store/uiSlice'
 import { AgentMessageItem } from './AgentMessageItem'
 
 /** 空状态下的示例提问；点击后填入输入框。 */
-const SUGGESTIONS: readonly string[] = [
+const SUGGESTIONS = [
   '看看今天要做的任务，按优先级帮我排一下',
   '总结当前工作区的任务进展和未完成项',
   '检查 Stage 文档，告诉我最近的进展',
-]
+] as const
 
 /** 常驻 Agent 浮动面板。 */
 export function ResidentAgentPanel() {
+  const { t, tText } = useT()
   const dispatch = useAppDispatch()
   const panelOpen = useAppSelector((state) => state.agent.panelOpen)
   const info = useAppSelector((state) => state.agent.info)
@@ -102,17 +104,17 @@ export function ResidentAgentPanel() {
         : 'bg-destructive'
 
   const footerHint = !canUseResidentAgent
-    ? '常驻 Agent 仅在 TinyJS 桌面端可用'
+    ? t('常驻 Agent 仅在 TinyJS 桌面端可用')
     : info !== null && !info.installed
-      ? '未检测到 pi CLI，请先安装并确保在 PATH 中'
+      ? t('未检测到 pi CLI，请先安装并确保在 PATH 中')
       : info?.loggedIn === false
-        ? '未检测到 pi 登录凭证（~/.pi/agent/auth.json），可能无法调用模型'
-        : 'Enter 发送 · Shift+Enter 换行 · 会话由 pi 持久化'
+        ? t('未检测到 pi 登录凭证（~/.pi/agent/auth.json），可能无法调用模型')
+        : t('Enter 发送 · Shift+Enter 换行 · 会话由 pi 持久化')
 
   return (
     <div
       role="dialog"
-      aria-label="常驻 Agent"
+      aria-label={t('常驻 Agent')}
       className="fixed right-4 bottom-4 z-40 flex h-[min(72vh,620px)] w-[min(94vw,400px)] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl"
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-border/70 px-3 py-2.5">
@@ -121,16 +123,20 @@ export function ResidentAgentPanel() {
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="text-[13px] font-semibold">常驻 Agent</span>
+            <span className="text-[13px] font-semibold">{t('常驻 Agent')}</span>
             <span className="rounded-full bg-muted px-1.5 py-px text-[10px] text-muted-foreground">
-              {policyLabel}
+              {tText(policyLabel)}
             </span>
           </div>
           <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
             <span className={cn('size-1.5 shrink-0 rounded-full', statusDotClass)} />
             <span className="truncate">
               pi{info?.version ? ` ${info.version}` : ''}
-              {sending ? ' · 回答中' : info?.running ? ' · 已连接' : ' · 待命'}
+              {sending
+                ? ` · ${t('回答中')}`
+                : info?.running
+                  ? ` · ${t('已连接')}`
+                  : ` · ${t('待命')}`}
             </span>
           </div>
         </div>
@@ -138,8 +144,8 @@ export function ResidentAgentPanel() {
           <Button
             variant="ghost"
             size="icon-xs"
-            title="刷新状态"
-            aria-label="刷新状态"
+            title={t('刷新状态')}
+            aria-label={t('刷新状态')}
             disabled={!canUseResidentAgent || infoLoading}
             onClick={() => dispatch(agentActions.infoRequested({}))}
           >
@@ -148,8 +154,8 @@ export function ResidentAgentPanel() {
           <Button
             variant="ghost"
             size="icon-xs"
-            title="新会话"
-            aria-label="新会话"
+            title={t('新会话')}
+            aria-label={t('新会话')}
             disabled={!canUseResidentAgent || sending || messages.length === 0}
             onClick={() => dispatch(agentActions.resetRequested())}
           >
@@ -158,8 +164,8 @@ export function ResidentAgentPanel() {
           <Button
             variant="ghost"
             size="icon-xs"
-            title="常驻 Agent 设置"
-            aria-label="常驻 Agent 设置"
+            title={t('常驻 Agent 设置')}
+            aria-label={t('常驻 Agent 设置')}
             onClick={() => dispatch(uiActions.settingsOpened('resident'))}
           >
             <Settings className="size-3" />
@@ -167,8 +173,8 @@ export function ResidentAgentPanel() {
           <Button
             variant="ghost"
             size="icon-xs"
-            title="关闭"
-            aria-label="关闭常驻 Agent"
+            title={t('关闭')}
+            aria-label={t('关闭常驻 Agent')}
             onClick={() => dispatch(agentActions.panelClosed())}
           >
             <X className="size-3" />
@@ -185,20 +191,20 @@ export function ResidentAgentPanel() {
             <div className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
               <Bot className="size-5" />
             </div>
-            <p className="text-[12.5px] font-medium">pi 常驻助手随时待命</p>
+            <p className="text-[12.5px] font-medium">{t('pi 常驻助手随时待命')}</p>
             <p className="max-w-64 text-[11px] leading-relaxed text-muted-foreground">
-              可以帮你查看与整理任务、读写协作记录，或通过内置 MCP 操作当前工作区。
+              {t('可以帮你查看与整理任务、读写协作记录，或通过内置 MCP 操作当前工作区。')}
             </p>
             <div className="mt-1 flex w-full flex-col gap-1.5">
               {SUGGESTIONS.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
-                  onClick={() => pickSuggestion(prompt)}
+                  onClick={() => pickSuggestion(t(prompt))}
                   className="flex items-start gap-1.5 rounded-xl border border-border/70 bg-muted/25 px-2.5 py-1.5 text-left text-[11.5px] leading-4 text-foreground/80 transition-colors hover:bg-accent/60"
                 >
                   <Sparkles className="mt-px size-3 shrink-0 text-primary/80" />
-                  <span>{prompt}</span>
+                  <span>{t(prompt)}</span>
                 </button>
               ))}
             </div>
@@ -232,7 +238,7 @@ export function ResidentAgentPanel() {
                 )
               }
             >
-              拒绝
+              {t('拒绝')}
             </Button>
             <Button
               size="xs"
@@ -245,7 +251,7 @@ export function ResidentAgentPanel() {
                 )
               }
             >
-              允许
+              {t('允许')}
             </Button>
           </div>
         </div>
@@ -253,12 +259,12 @@ export function ResidentAgentPanel() {
 
       {notice !== null && (
         <p className="mx-3 mb-2 shrink-0 rounded-lg bg-destructive/10 px-2.5 py-1.5 text-[11px] text-destructive">
-          {notice}
+          {tText(notice)}
         </p>
       )}
       {infoError !== null && info === null && (
         <p className="mx-3 mb-2 shrink-0 rounded-lg bg-destructive/10 px-2.5 py-1.5 text-[11px] text-destructive">
-          {infoError}
+          {tText(infoError)}
         </p>
       )}
 
@@ -281,8 +287,8 @@ export function ResidentAgentPanel() {
                 submit()
               }
             }}
-            placeholder={ready ? '给 pi 发消息…' : '常驻 Agent 不可用'}
-            aria-label="给常驻 Agent 发消息"
+            placeholder={ready ? t('给 pi 发消息…') : t('常驻 Agent 不可用')}
+            aria-label={t('给常驻 Agent 发消息')}
             disabled={!ready}
             className="max-h-[120px] min-h-5 min-w-0 flex-1 resize-none bg-transparent text-[12.5px] leading-5 outline-none placeholder:text-muted-foreground/60 disabled:cursor-not-allowed"
           />
@@ -290,8 +296,8 @@ export function ResidentAgentPanel() {
             <Button
               size="icon-xs"
               variant="outline"
-              title="停止"
-              aria-label="停止运行"
+              title={t('停止')}
+              aria-label={t('停止运行')}
               onClick={() => dispatch(agentActions.stopRequested())}
             >
               <Square className="size-3" />
@@ -299,8 +305,8 @@ export function ResidentAgentPanel() {
           ) : (
             <Button
               size="icon-xs"
-              title="发送"
-              aria-label="发送"
+              title={t('发送')}
+              aria-label={t('发送')}
               disabled={!canSend}
               onClick={submit}
             >

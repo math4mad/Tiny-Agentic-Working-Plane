@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { useT } from '@/i18n'
 import type { Task, TaskPatch } from '@/domain/task'
 import { normalizeTag, tagMeta } from '@/domain/tags'
 import { cn } from '@/lib/utils'
@@ -17,6 +18,7 @@ export interface TaskTagsProps {
 
 /** 标签行：胶囊 + 新标签输入框。 */
 export function TaskTags({ task }: TaskTagsProps) {
+  const { t } = useT()
   const dispatch = useAppDispatch()
   const [draft, setDraft] = useState('')
 
@@ -54,7 +56,7 @@ export function TaskTags({ task }: TaskTagsProps) {
             <span>{meta?.emoji !== undefined ? `${meta.emoji} ` : ''}{tag}</span>
             <button
               type="button"
-              aria-label={`移除标签 ${tag}`}
+              aria-label={t('移除标签 {{tag}}', { tag })}
               onClick={() => removeTag(tag)}
               className="flex size-4 items-center justify-center rounded text-muted-foreground/50 hover:bg-accent hover:text-foreground"
             >
@@ -75,8 +77,8 @@ export function TaskTags({ task }: TaskTagsProps) {
           if (event.key === 'Escape') setDraft('')
         }}
         onBlur={() => addTag(draft)}
-        placeholder="+ 标签"
-        aria-label="添加标签"
+        placeholder={t('+ 标签')}
+        aria-label={t('添加标签')}
         list="task-tag-suggestions"
         className="h-5 w-20 rounded-md border-dashed bg-transparent px-1.5 text-[10.5px] shadow-none"
       />

@@ -3,6 +3,7 @@
  */
 import { useState } from 'react'
 import { MarkdownView } from '@/components/MarkdownView'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 /** 编辑器属性。 */
@@ -33,6 +34,7 @@ export function MarkdownEditor({
   minHeightClass,
   ariaLabel,
 }: MarkdownEditorProps) {
+  const { t } = useT()
   const [mode, setMode] = useState<'edit' | 'preview'>('edit')
 
   return (
@@ -43,14 +45,14 @@ export function MarkdownEditor({
         </span>
         <div className="flex items-center gap-0.5">
           <button type="button" className={tabClass(mode === 'edit')} onClick={() => setMode('edit')}>
-            编辑
+            {t('编辑')}
           </button>
           <button
             type="button"
             className={tabClass(mode === 'preview')}
             onClick={() => setMode('preview')}
           >
-            预览
+            {t('预览')}
           </button>
         </div>
       </div>
@@ -59,8 +61,8 @@ export function MarkdownEditor({
         <textarea
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder ?? '支持 Markdown：# 标题、- 列表、`代码`、[链接](url)…'}
-          aria-label={ariaLabel ?? 'Markdown 内容'}
+          placeholder={placeholder ?? t('支持 Markdown：# 标题、- 列表、`代码`、[链接](url)…')}
+          aria-label={ariaLabel ?? t('Markdown 内容')}
           className={cn(
             'w-full resize-none bg-transparent px-2.5 py-2 font-mono text-[11.5px] leading-5 outline-none placeholder:text-muted-foreground/60',
             minHeightClass ?? 'min-h-40',

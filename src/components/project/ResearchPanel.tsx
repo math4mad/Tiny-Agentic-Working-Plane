@@ -5,11 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FileText, Search } from 'lucide-react'
 import { BodyDialog } from '@/components/activity/BodyDialog'
 import { fetchResearchBody, fetchResearchReports } from '@/api/workspace'
+import { useT } from '@/i18n'
 import type { ResearchReport } from '@/shared/workspaceApi'
 import { Hint, PanelShell, PanelToolbar, SortToggle, stamp } from './ProjectPanels'
 
 /** Research：读取 `.agentworkingplane/Research` 的报告。 */
 export function ResearchPanel() {
+  const { t } = useT()
   const [reports, setReports] = useState<ResearchReport[]>([])
   const [loading, setLoading] = useState(true)
   const [reading, setReading] = useState<ResearchReport | null>(null)
@@ -46,15 +48,19 @@ export function ResearchPanel() {
     <PanelShell
       icon={FileText}
       title="Research"
-      hint={`调研文档 · ${filtered.length === reports.length ? reports.length : `${filtered.length}/${reports.length}`}`}
+      hint={t('调研文档 · {{count}}', {
+        count:
+          filtered.length === reports.length
+            ? reports.length
+            : `${filtered.length}/${reports.length}`,
+      })}
       onRefresh={load}
     >
       {loading ? (
-        <Hint>正在读取研究报告…</Hint>
+        <Hint>{t('正在读取研究报告…')}</Hint>
       ) : reports.length === 0 ? (
         <Hint>
-          还没有研究报告。在侧栏「工作区」弹层里新建报告，会保存到
-          `.agentworkingplane/Research/`。
+          {t('还没有研究报告。在侧栏「工作区」弹层里新建报告，会保存到 `.agentworkingplane/Research/`。')}
         </Hint>
       ) : (
         <>
@@ -64,21 +70,21 @@ export function ResearchPanel() {
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索报告标题、摘要或文件名"
-                aria-label="搜索研究报告"
+                placeholder={t('搜索报告标题、摘要或文件名')}
+                aria-label={t('搜索研究报告')}
                 className="h-8 w-full rounded-lg border border-border/70 bg-background/50 pr-2.5 pl-8 text-[12px] text-foreground placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
               />
             </div>
             <SortToggle
               descending={descending}
               onChange={setDescending}
-              descendingLabel="最新"
-              ascendingLabel="最早"
+              descendingLabel={t('最新')}
+              ascendingLabel={t('最早')}
             />
           </PanelToolbar>
 
           {filtered.length === 0 ? (
-            <Hint>没有匹配「{query.trim()}」的研究报告。</Hint>
+            <Hint>{t('没有匹配「{{query}}」的研究报告。', { query: query.trim() })}</Hint>
           ) : (
             <ul className="flex flex-col divide-y divide-border/60">
               {filtered.map((report) => (

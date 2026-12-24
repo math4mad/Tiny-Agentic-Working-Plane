@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 /** 弹层属性。 */
@@ -30,6 +31,7 @@ export function Modal({
   footer,
   widthClass,
 }: ModalProps) {
+  const { t } = useT()
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()
@@ -70,7 +72,7 @@ export function Modal({
               </p>
             )}
           </div>
-          <Button variant="ghost" size="icon-sm" aria-label="关闭" onClick={onClose}>
+          <Button variant="ghost" size="icon-sm" aria-label={t('关闭')} onClick={onClose}>
             <X className="size-4" />
           </Button>
         </div>

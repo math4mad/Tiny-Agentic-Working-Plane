@@ -3,6 +3,7 @@
  */
 import { ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n'
 
 /** 工具确认卡片属性。 */
 export interface ChatPermissionCardProps {
@@ -18,6 +19,7 @@ export interface ChatPermissionCardProps {
 
 /** 展示一次工具调用确认：标题、参数摘要与允许 / 拒绝按钮。 */
 export function ChatPermissionCard({ permission, onRespond }: ChatPermissionCardProps) {
+  const { t } = useT()
   return (
     <div className="mx-4 mb-2 shrink-0 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-2.5">
       <div className="flex items-center gap-1.5 text-[12px] font-medium">
@@ -35,10 +37,10 @@ export function ChatPermissionCard({ permission, onRespond }: ChatPermissionCard
           size="xs"
           onClick={() => onRespond(permission.requestId, false)}
         >
-          拒绝
+          {t('拒绝')}
         </Button>
         <Button size="xs" onClick={() => onRespond(permission.requestId, true)}>
-          允许
+          {t('允许')}
         </Button>
       </div>
     </div>

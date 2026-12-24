@@ -4,6 +4,7 @@
 import type { Actor } from '@/domain/activity'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 /** 参与者编辑器属性。 */
@@ -14,6 +15,7 @@ export interface ActorFieldsProps {
 
 /** 切换 Agent / Human，并编辑名称与模型 id。 */
 export function ActorFields({ actor, onChange }: ActorFieldsProps) {
+  const { t } = useT()
   const setKind = (kind: Actor['kind']): void => {
     onChange({
       kind,
@@ -47,30 +49,30 @@ export function ActorFields({ actor, onChange }: ActorFieldsProps) {
 
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
-          名称
+          {t('名称')}
           <Input
             value={actor.name}
             onChange={(event) => onChange({ ...actor, name: event.target.value })}
-            placeholder={actor.kind === 'agent' ? 'Agent 名称' : '姓名'}
+            placeholder={actor.kind === 'agent' ? t('Agent 名称') : t('姓名')}
             className="text-[13px]"
           />
         </label>
 
         {actor.kind === 'agent' ? (
           <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
-            模型 id
+            {t('模型 id')}
             <Input
               value={actor.modelId ?? ''}
               onChange={(event) =>
                 onChange({ ...actor, modelId: event.target.value === '' ? null : event.target.value })
               }
-              placeholder="例如：claude-sonnet-4.5"
+              placeholder={t('例如：claude-sonnet-4.5')}
               className="text-[13px]"
             />
           </label>
         ) : (
           <div className="flex flex-col justify-end pb-1.5 text-[10.5px] text-muted-foreground/70">
-            Human 提交不需要模型 id
+            {t('Human 提交不需要模型 id')}
           </div>
         )}
       </div>

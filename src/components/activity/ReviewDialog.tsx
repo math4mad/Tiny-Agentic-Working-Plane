@@ -9,6 +9,7 @@ import { MarkdownEditor } from '@/components/MarkdownEditor'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { Textarea } from '@/components/ui/textarea'
+import { useT } from '@/i18n'
 import { DEFAULT_HUMAN, type Actor, type ReviewKind } from '@/domain/activity'
 import { useAppDispatch } from '@/store/hooks'
 import { activityActions } from '@/store/activitySlice'
@@ -22,13 +23,14 @@ export interface ReviewDialogProps {
 
 /** 评分选择器：1–5 星。 */
 function RatingPicker({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  const { t } = useT()
   return (
     <div className="flex items-center gap-0.5">
       {[1, 2, 3, 4, 5].map((score) => (
         <button
           key={score}
           type="button"
-          aria-label={`${score} 分`}
+          aria-label={t('{{score}} 分', { score })}
           onClick={() => onChange(score)}
           className={cn(
             'text-[15px] leading-none transition-colors',
@@ -38,13 +40,16 @@ function RatingPicker({ value, onChange }: { value: number; onChange: (value: nu
           ★
         </button>
       ))}
-      <span className="ml-1 text-[11px] text-muted-foreground">{value} 分</span>
+      <span className="ml-1 text-[11px] text-muted-foreground">
+        {t('{{score}} 分', { score: value })}
+      </span>
     </div>
   )
 }
 
 /** 新增评论。 */
 export function ReviewDialog({ taskId, onClose }: ReviewDialogProps) {
+  const { t } = useT()
   const dispatch = useAppDispatch()
   const [actor, setActor] = useState<Actor>(DEFAULT_HUMAN)
   const [rating, setRating] = useState(4)
@@ -54,11 +59,11 @@ export function ReviewDialog({ taskId, onClose }: ReviewDialogProps) {
 
   const submit = (): void => {
     if (actor.name.trim().length === 0) {
-      setError('请填写评论人')
+      setError(t('请填写评论人'))
       return
     }
     if (body.trim().length === 0) {
-      setError('请填写评论内容')
+      setError(t('请填写评论内容'))
       return
     }
     dispatch(
@@ -75,17 +80,17 @@ export function ReviewDialog({ taskId, onClose }: ReviewDialogProps) {
 
   return (
     <Modal
-      title="新增评论"
-      subtitle="简短评论内联保存；详细评论以 Markdown 文件保存"
+      title={t('新增评论')}
+      subtitle={t('简短评论内联保存；详细评论以 Markdown 文件保存')}
       widthClass="max-w-2xl"
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            取消
+            {t('取消')}
           </Button>
           <Button size="sm" onClick={submit}>
-            发表
+            {t('发表')}
           </Button>
         </>
       }
@@ -94,7 +99,7 @@ export function ReviewDialog({ taskId, onClose }: ReviewDialogProps) {
         <ActorFields actor={actor} onChange={setActor} />
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[11px] text-muted-foreground">评分</span>
+          <span className="text-[11px] text-muted-foreground">{t('评分')}</span>
           <RatingPicker value={rating} onChange={setRating} />
         </div>
 
@@ -105,7 +110,7 @@ export function ReviewDialog({ taskId, onClose }: ReviewDialogProps) {
             variant={kind === 'short' ? 'secondary' : 'ghost'}
             onClick={() => setKind('short')}
           >
-            简短评论
+            {t('简短评论')}
           </Button>
           <Button
             type="button"
@@ -113,7 +118,7 @@ export function ReviewDialog({ taskId, onClose }: ReviewDialogProps) {
             variant={kind === 'detail' ? 'secondary' : 'ghost'}
             onClick={() => setKind('detail')}
           >
-            详细评论
+            {t('详细评论')}
           </Button>
         </div>
 
@@ -124,8 +129,8 @@ export function ReviewDialog({ taskId, onClose }: ReviewDialogProps) {
               setBody(event.target.value)
               setError(null)
             }}
-            placeholder="几句话说明结论、风险或待确认项…"
-            aria-label="评论内容"
+            placeholder={t('几句话说明结论、风险或待确认项…')}
+            aria-label={t('评论内容')}
             className="min-h-20 resize-none text-[12.5px]"
           />
         ) : (
@@ -136,7 +141,7 @@ export function ReviewDialog({ taskId, onClose }: ReviewDialogProps) {
               setError(null)
             }}
             minHeightClass="min-h-36"
-            ariaLabel="评论正文"
+            ariaLabel={t('评论正文')}
           />
         )}
 

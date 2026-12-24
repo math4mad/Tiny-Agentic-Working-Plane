@@ -41,6 +41,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { useT } from '@/i18n'
 import { formatDueDate } from '@/domain/date'
 import { parseQuickAdd } from '@/domain/quickAdd'
 import { tagMeta } from '@/domain/tags'
@@ -118,6 +119,7 @@ function KanbanCard({
   onDragStart: (task: Task, event: DragEvent<HTMLDivElement>) => void
   onDragEnd: () => void
 }) {
+  const { lang, t, tText } = useT()
   const priority = PRIORITY_META[task.priority]
   const overdue = isOverdue(task)
   const done = task.status === 'completed'
@@ -153,7 +155,11 @@ function KanbanCard({
         >
           <Checkbox
             checked={done}
-            aria-label={done ? `取消完成 ${task.title}` : `完成 ${task.title}`}
+            aria-label={
+              done
+                ? t('取消完成 {{title}}', { title: task.title })
+                : t('完成 {{title}}', { title: task.title })
+            }
             className="mt-0.5 size-4 shrink-0 rounded-full border-[1.5px] border-input/80 shadow-none"
             onClick={(event) => event.stopPropagation()}
             onCheckedChange={(checked) => onToggle(task, checked === true)}
@@ -163,12 +169,12 @@ function KanbanCard({
             <div className="flex items-start gap-1">
               {task.pinned && (
                 <Pin
-                  aria-label="已置顶"
+                  aria-label={t('已置顶')}
                   className="mt-0.75 size-3 shrink-0 fill-primary/20 text-primary"
                 />
               )}
               <Flag
-                aria-label={priority.label}
+                aria-label={tText(priority.label)}
                 className={cn(
                   'mt-0.75 size-3 shrink-0',
                   task.priority === 'high'
@@ -193,7 +199,7 @@ function KanbanCard({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`移动 ${task.title}`}
+                    aria-label={t('移动 {{title}}', { title: task.title })}
                     className="-mt-1 -mr-1 size-6 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100"
                     onClick={(event) => event.stopPropagation()}
                   >
@@ -202,16 +208,16 @@ function KanbanCard({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-40">
                   <DropdownMenuItem onSelect={() => onToggle(task, !done)}>
-                    {done ? '取消完成' : '标记完成'}
+                    {done ? t('取消完成') : t('标记完成')}
                   </DropdownMenuItem>
-                  <DropdownMenuLabel>移动到</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t('移动到')}</DropdownMenuLabel>
                   {COLUMNS.map((column) => (
                     <DropdownMenuItem
                       key={column.status}
                       disabled={column.status === task.status}
                       onSelect={() => onMove(task, column.status)}
                     >
-                      {column.label}
+                      {tText(column.label)}
                     </DropdownMenuItem>
                   ))}
                   <DropdownMenuItem
@@ -220,7 +226,7 @@ function KanbanCard({
                     }}
                   >
                     <Link2 className="mr-1.5 size-3.5" />
-                    复制 Markdown 链接
+                    {t('复制 Markdown 链接')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -235,7 +241,7 @@ function KanbanCard({
                   )}
                 >
                   <CalendarDays className="size-3" />
-                  {formatDueDate(task.dueDate)}
+                  {formatDueDate(task.dueDate, new Date(), lang)}
                 </span>
               )}
               {task.tags.slice(0, 2).map((tag) => {
@@ -263,6 +269,7 @@ function ColumnAdd({ projectId }: { projectId: string }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const dispatch = useAppDispatch()
+  const { lang, t, tText } = useT()
   const parsed = parseQuickAdd(value)
   const dueDate = parsed.dueDate
 
@@ -270,13 +277,13 @@ function ColumnAdd({ projectId }: { projectId: string }) {
     event.preventDefault()
     const title = parsed.title.trim()
     if (title.length === 0) {
-      setError('请输入任务标题')
+      setError(t('请输入任务标题'))
       return
     }
 
     const validated = validateTaskDraft({ title, bucket: 'inbox', projectId, dueDate })
     if (E.isLeft(validated)) {
-      setError(validated.left[0].message)
+      setError(tText(validated.left[0].message))
       return
     }
 
@@ -295,13 +302,15 @@ function ColumnAdd({ projectId }: { projectId: string }) {
             setValue(event.target.value)
             if (error !== null) setError(null)
           }}
-          placeholder="添加任务"
-          aria-label="在待办中添加任务"
+          placeholder={t('添加任务')}
+          aria-label={t('在待办中添加任务')}
           className="h-7 flex-1 border-0 bg-transparent px-0 text-[12.5px] shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
           autoComplete="off"
         />
         {dueDate !== null && (
-          <span className="shrink-0 text-[10px] text-primary">{formatDueDate(dueDate)}</span>
+          <span className="shrink-0 text-[10px] text-primary">
+            {formatDueDate(dueDate, new Date(), lang)}
+          </span>
         )}
       </div>
       {error !== null && <p className="px-1.5 text-[10.5px] text-destructive">{error}</p>}
@@ -357,6 +366,7 @@ function Stat({ label, value, accent }: { label: string; value: number; accent?:
 
 /** 项目主页：指标 + 标签 + 看板 + 任务详情。 */
 export function ProjectPage() {
+  const { t, tText } = useT()
   const { projectId } = useParams({ from: '/projects/$projectId' })
   const search = useSearch({ from: '/projects/$projectId' })
   const navigate = useNavigate()
@@ -371,10 +381,10 @@ export function ProjectPage() {
   if (!project) {
     return (
       <main className="flex flex-1 flex-col items-center justify-center gap-3">
-        <p className="text-sm text-muted-foreground">项目不存在或已被删除</p>
+        <p className="text-sm text-muted-foreground">{t('项目不存在或已被删除')}</p>
         <Button asChild variant="outline">
           <Link to="/$view" params={{ view: 'today' }} search={{}}>
-            返回今天
+            {t('返回今天')}
           </Link>
         </Button>
       </main>
@@ -457,7 +467,7 @@ export function ProjectPage() {
               className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted-foreground/80 transition-colors hover:bg-accent/60 hover:text-foreground"
             >
               <ArrowLeft className="size-3" />
-              返回今天
+              {t('返回今天')}
             </Link>
             <span className="h-3.5 w-px shrink-0 bg-border/80" aria-hidden="true" />
             <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -466,22 +476,22 @@ export function ProjectPage() {
                 {project.name}
               </h1>
               <p className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">
-                {area?.name ?? '未分组'}
+                {area?.name ?? t('未分组')}
                 {project.description.length > 0 && ` · ${project.description}`}
               </p>
             </div>
             <span className="shrink-0 text-[11.5px] text-muted-foreground tabular-nums">
-              {summary.total} 项任务
+              {t('{{n}} 项任务', { n: summary.total })}
             </span>
           </div>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-muted-foreground">
             <div className="flex items-center gap-4">
-              <Stat label="待办" value={summary.todo} />
-              <Stat label="进行中" value={summary.inProgress} accent="text-sky-600" />
-              <Stat label="已完成" value={summary.done} accent="text-emerald-600" />
+              <Stat label={t('待办')} value={summary.todo} />
+              <Stat label={t('进行中')} value={summary.inProgress} accent="text-sky-600" />
+              <Stat label={t('已完成')} value={summary.done} accent="text-emerald-600" />
               <Stat
-                label="逾期 / 高优"
+                label={t('逾期 / 高优')}
                 value={summary.overdue + summary.highPriority}
                 accent={summary.overdue > 0 ? 'text-destructive' : undefined}
               />
@@ -522,7 +532,7 @@ export function ProjectPage() {
                   className={cn('size-3.5 shrink-0', active ? 'text-primary' : 'opacity-70')}
                   strokeWidth={2.1}
                 />
-                {item.label}
+                {tText(item.label)}
                 {active && (
                   <motion.span
                     layoutId="project-tab-underline"
@@ -549,7 +559,7 @@ export function ProjectPage() {
             ) : tab === 'chat' ? (
               <ProjectChatPanel
                 project={project}
-                areaName={area?.name ?? '未分组'}
+                areaName={area?.name ?? t('未分组')}
                 tasks={projectTasks}
                 onSwitchBoard={() => switchTab('board')}
               />
@@ -604,7 +614,7 @@ export function ProjectPage() {
                             )}
                           />
                           <span className="text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
-                            {column.label}
+                            {tText(column.label)}
                           </span>
                           <span className="text-[11px] text-muted-foreground/70 tabular-nums">
                             {columnTasks.length}
@@ -629,10 +639,10 @@ export function ProjectPage() {
                           {columnTasks.length === 0 && (
                             <p className="px-1.5 py-8 text-center text-[11px] text-muted-foreground/55">
                               {column.status === 'open'
-                                ? '拖放卡片到这里'
+                                ? t('拖放卡片到这里')
                                 : column.status === 'in_progress'
-                                  ? '开始一项待办后出现在这里'
-                                  : '完成的任务会归档到这里'}
+                                  ? t('开始一项待办后出现在这里')
+                                  : t('完成的任务会归档到这里')}
                             </p>
                           )}
                           {column.status === 'completed' && columnTasks.length > DONE_PREVIEW && (
@@ -642,8 +652,8 @@ export function ProjectPage() {
                               className="mx-auto mt-1 rounded-lg px-3 py-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                             >
                               {doneExpanded
-                                ? '收起已完成'
-                                : `展开其余 ${columnTasks.length - DONE_PREVIEW} 项`}
+                                ? t('收起已完成')
+                                : t('展开其余 {{n}} 项', { n: columnTasks.length - DONE_PREVIEW })}
                             </button>
                           )}
                         </div>

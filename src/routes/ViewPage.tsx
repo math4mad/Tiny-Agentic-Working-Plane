@@ -8,6 +8,7 @@ import { TaskDetail } from '@/components/TaskDetail'
 import { TaskList } from '@/components/TaskList'
 import { VIEW_ICON_CLASS, VIEW_ICONS } from '@/components/Sidebar'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/i18n'
 import { todayIso } from '@/domain/date'
 import { tagMeta } from '@/domain/tags'
 import { isViewId, tasksForView, VIEW_META } from '@/domain/views'
@@ -22,6 +23,7 @@ import { selectAllTasks, selectSync } from '@/store/todoSelectors'
  * 视图与选中项都来自 URL（`/$view?task=<id>`），任务数据来自 Redux。
  */
 export function ViewPage() {
+  const { t, tText } = useT()
   const { view: rawView } = useParams({ from: '/$view' })
   const view = isViewId(rawView) ? rawView : 'inbox'
   const search = useSearch({ from: '/$view' })
@@ -67,14 +69,16 @@ export function ViewPage() {
                 strokeWidth={2.3}
               />
               <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.01em]">
-                {meta.label}
+                {tText(meta.label)}
               </h1>
             </div>
             <span className="pb-0.5 text-[12px] text-muted-foreground tabular-nums">
-              {visibleTasks.length} 项
+              {t('{{n}} 项', { n: visibleTasks.length })}
             </span>
           </header>
-          <p className="pt-0.5 pb-5 text-[12.5px] text-muted-foreground">{meta.description}</p>
+          <p className="pt-0.5 pb-5 text-[12.5px] text-muted-foreground">
+            {tText(meta.description)}
+          </p>
 
           {tag !== null && (
             <div className="mb-3 flex items-center gap-1.5">
@@ -87,7 +91,7 @@ export function ViewPage() {
                 <span>{tag}</span>
                 <X className="size-3 text-muted-foreground" />
               </button>
-              <span className="text-[11px] text-muted-foreground/70">按标签过滤</span>
+              <span className="text-[11px] text-muted-foreground/70">{t('按标签过滤')}</span>
             </div>
           )}
 
@@ -95,22 +99,26 @@ export function ViewPage() {
 
           {writeError !== null && (
             <div className="mb-3 flex items-center gap-2 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-1.5 text-xs text-destructive">
-              <span className="min-w-0 flex-1 truncate">写入失败：{writeError}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {t('写入失败：{{error}}', { error: writeError })}
+              </span>
               <Button
                 variant="ghost"
                 size="xs"
                 className="text-destructive"
                 onClick={() => dispatch(todoActions.errorCleared())}
               >
-                关闭
+                {t('关闭')}
               </Button>
             </div>
           )}
 
           {isLoading ? (
-            <p className="px-1 py-6 text-[13px] text-muted-foreground">正在加载任务…</p>
+            <p className="px-1 py-6 text-[13px] text-muted-foreground">{t('正在加载任务…')}</p>
           ) : loadError !== null ? (
-            <p className="px-1 py-6 text-[13px] text-destructive">任务加载失败：{loadError}</p>
+            <p className="px-1 py-6 text-[13px] text-destructive">
+              {t('任务加载失败：{{error}}', { error: loadError })}
+            </p>
           ) : (
             <TaskList
               view={view}

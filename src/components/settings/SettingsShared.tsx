@@ -3,6 +3,7 @@
  */
 import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
+import { useT } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 /** 设置项作用域：设备本地、当前工作区或桌面端主机。 */
@@ -29,6 +30,7 @@ export function SettingsSection({
   action?: ReactNode
   children: ReactNode
 }) {
+  const { tText } = useT()
   return (
     <section className="space-y-3">
       <div className="flex items-start justify-between gap-3">
@@ -38,7 +40,7 @@ export function SettingsSection({
               {title}
             </h3>
             <span className="rounded-full border border-border/80 px-1.5 py-px text-[9.5px] text-muted-foreground/80">
-              {SCOPE_LABEL[scope]}
+              {tText(SCOPE_LABEL[scope])}
             </span>
           </div>
           {hint !== undefined && (

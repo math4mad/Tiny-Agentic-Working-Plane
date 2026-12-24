@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollText } from 'lucide-react'
 import { BodyDialog } from '@/components/activity/BodyDialog'
 import { fetchStageBody, fetchStages } from '@/api/repo'
+import { useT } from '@/i18n'
 import type { StageFile } from '@/shared/repoApi'
 import { Hint, PanelShell, PanelToolbar, SortToggle, stamp } from './ProjectPanels'
 
@@ -13,6 +14,7 @@ const STAGE_PREVIEW = 10
 
 /** Stage：读取工作区根目录 `Stage/*.md`。 */
 export function StagePanel() {
+  const { t } = useT()
   const [stages, setStages] = useState<StageFile[]>([])
   const [loading, setLoading] = useState(true)
   const [reading, setReading] = useState<StageFile | null>(null)
@@ -41,14 +43,14 @@ export function StagePanel() {
     <PanelShell
       icon={ScrollText}
       title="Stage"
-      hint={`阶段总结 · ${stages.length}`}
+      hint={t('阶段总结 · {{n}}', { n: stages.length })}
       onRefresh={load}
     >
       {loading ? (
-        <Hint>正在读取 Stage 文件夹…</Hint>
+        <Hint>{t('正在读取 Stage 文件夹…')}</Hint>
       ) : stages.length === 0 ? (
         <Hint>
-          工作区根目录下没有 `Stage/*.md`。把阶段文档放到 `&lt;workspace&gt;/Stage/` 后会显示在这里。
+          {t('工作区根目录下没有 `Stage/*.md`。把阶段文档放到 `&lt;workspace&gt;/Stage/` 后会显示在这里。')}
         </Hint>
       ) : (
         <>
@@ -90,7 +92,9 @@ export function StagePanel() {
               onClick={() => setExpanded((value) => !value)}
               className="mt-1 w-full rounded-lg py-2 text-center text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-              {expanded ? '收起其余阶段' : `展开其余 ${sorted.length - STAGE_PREVIEW} 项`}
+              {expanded
+                ? t('收起其余阶段')
+                : t('展开其余 {{n}} 项', { n: sorted.length - STAGE_PREVIEW })}
             </button>
           )}
         </>

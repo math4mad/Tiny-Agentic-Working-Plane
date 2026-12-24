@@ -2,6 +2,7 @@
  * 外观设置：主题、配色、字号与对比度，全部写入 Redux，由 `useAppearance` 应用。
  */
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
+import { useT } from '@/i18n'
 import { SettingsSection, Segmented, type SegmentedOption } from './SettingsShared'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import {
@@ -116,6 +117,7 @@ function PalettePicker({
   value: PalettePreference
   onChange: (value: PalettePreference) => void
 }) {
+  const { t, tText } = useT()
   return (
     <div className="grid grid-cols-2 gap-2">
       {PALETTE_OPTIONS.map((option) => {
@@ -158,8 +160,8 @@ function PalettePicker({
               })}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[12px] font-medium">{option.label}</span>
-              <span className="block text-[10px] text-muted-foreground">亮 / 暗</span>
+              <span className="block truncate text-[12px] font-medium">{tText(option.label)}</span>
+              <span className="block text-[10px] text-muted-foreground">{t('亮 / 暗')}</span>
             </span>
             {active ? (
               <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -182,25 +184,30 @@ export function AppearanceSettings() {
   const palette = useAppSelector((state) => state.ui.palette)
   const textScale = useAppSelector((state) => state.ui.textScale)
   const contrast = useAppSelector((state) => state.ui.contrast)
+  const { t, tText } = useT()
+
+  const translateOption = <T extends string>(
+    option: SegmentedOption<T>,
+  ): SegmentedOption<T> => ({ ...option, label: tText(option.label) })
 
   return (
     <div className="space-y-6">
       <SettingsSection
-        title="主题"
-        hint="选择亮色、暗色，或跟随系统外观自动切换。"
+        title={t('主题')}
+        hint={t('选择亮色、暗色，或跟随系统外观自动切换。')}
         scope="device"
       >
         <Segmented
-          ariaLabel="主题"
+          ariaLabel={t('主题')}
           value={theme}
-          options={THEME_OPTIONS}
+          options={THEME_OPTIONS.map(translateOption)}
           onChange={(value) => dispatch(uiActions.themeChanged(value))}
         />
       </SettingsSection>
 
       <SettingsSection
-        title="配色"
-        hint="每套配色都自带亮暗两套令牌，主题与配色可以独立选择。"
+        title={t('配色')}
+        hint={t('每套配色都自带亮暗两套令牌，主题与配色可以独立选择。')}
         scope="device"
       >
         <PalettePicker
@@ -210,27 +217,27 @@ export function AppearanceSettings() {
       </SettingsSection>
 
       <SettingsSection
-        title="字号"
-        hint="缩放整个界面文字，列表、菜单与详情一起变化。"
+        title={t('字号')}
+        hint={t('缩放整个界面文字，列表、菜单与详情一起变化。')}
         scope="device"
       >
         <Segmented
-          ariaLabel="字号"
+          ariaLabel={t('字号')}
           value={textScale}
-          options={TEXT_SCALE_OPTIONS}
+          options={TEXT_SCALE_OPTIONS.map(translateOption)}
           onChange={(value) => dispatch(uiActions.textScaleChanged(value))}
         />
       </SettingsSection>
 
       <SettingsSection
-        title="对比度"
-        hint="高对比会强化文字、边框、悬停与焦点环，不改变强调色身份。"
+        title={t('对比度')}
+        hint={t('高对比会强化文字、边框、悬停与焦点环，不改变强调色身份。')}
         scope="device"
       >
         <Segmented
-          ariaLabel="对比度"
+          ariaLabel={t('对比度')}
           value={contrast}
-          options={CONTRAST_OPTIONS}
+          options={CONTRAST_OPTIONS.map(translateOption)}
           onChange={(value) => dispatch(uiActions.contrastChanged(value))}
         />
       </SettingsSection>
