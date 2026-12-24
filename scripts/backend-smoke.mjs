@@ -85,6 +85,34 @@ check(
 
 await backend.init(app)
 
+// —— 工作区：数据随 Git 仓库走 ——
+const workspaceRoot = path.join(state, 'home', 'AgenticWorkingPlane')
+const workspaceData = path.join(workspaceRoot, '.agentworkingplane')
+
+check('.agentworkingplane 目录已创建', existsSync(workspaceData))
+check('仓库身份文件 workspace.json', existsSync(path.join(workspaceData, 'workspace.json')))
+
+const rootConfig = JSON.parse(readFileSync(path.join(state, 'data', 'workspace.json'), 'utf8'))
+check('应用数据目录只保存根目录指针', rootConfig.root === workspaceRoot)
+
+const workspace = await backend.api['workspace:info']({}, app)
+const meta = JSON.parse(readFileSync(path.join(workspaceData, 'workspace.json'), 'utf8'))
+check(
+  'workspace:info 返回根目录、数据目录与 workspaceId',
+  workspace.rootDir === workspaceRoot &&
+    workspace.dataDir === workspaceData &&
+    typeof workspace.workspaceId === 'string' &&
+    workspace.workspaceId.length > 0,
+)
+check('workspace:info 的 id 与仓库身份一致', workspace.workspaceId === meta.workspaceId)
+
+check(
+  'api 暴露工作区与研究报告处理器',
+  ['workspace:info', 'workspace:root:set', 'workspace:context', 'research:list', 'research:create', 'research:read'].every(
+    (name) => typeof backend.api[name] === 'function',
+  ),
+)
+
 const empty = await backend.api['tasks:list']({}, app)
 check('init 后任务集合为空', Array.isArray(empty.tasks) && empty.tasks.length === 0)
 
@@ -204,7 +232,7 @@ check('未知工具返回 isError', badTool.body.result?.isError === true)
 const afterDelete = await backend.api['tasks:list']({}, app)
 check('MCP 写入对页面 API 可见', afterDelete.tasks.length === 1)
 
-const onDisk = JSON.parse(readFileSync(path.join(state, 'data', 'tasks.json'), 'utf8'))
+const onDisk = JSON.parse(readFileSync(path.join(workspaceData, 'tasks.json'), 'utf8'))
 check('tasks.json 与 API 状态一致', onDisk.length === 1 && onDisk[0].status === 'completed')
 
 // —— 协作记录：备忘录 / 提交 / 评论 ——
@@ -233,7 +261,7 @@ const memoCreated = await backend.api['activity:memo:create'](
 check('activity:memo:create 返回摘要', memoCreated.memo?.summary.includes('方案'))
 check(
   '备忘录正文写入 Memo 文件夹',
-  existsSync(path.join(state, 'data', 'Memo', `${memoCreated.memo.id}.md`)),
+  existsSync(path.join(workspaceData, 'Memo', `${memoCreated.memo.id}.md`)),
 )
 
 const memoBody = await backend.api['activity:memo:read']({ id: memoCreated.memo.id }, app)
@@ -272,7 +300,7 @@ const review = await backend.api['activity:review:create'](
 )
 check(
   '详细评论写入 Review 文件夹',
-  existsSync(path.join(state, 'data', 'Review', `${review.review.id}.md`)),
+  existsSync(path.join(workspaceData, 'Review', `${review.review.id}.md`)),
 )
 
 const reviewBody = await backend.api['activity:review:read']({ id: review.review.id }, app)
@@ -286,6 +314,38 @@ check(
     activity.activity.reviews.length === 1,
 )
 check('activity:list 不返回正文', activity.activity.memos[0]?.body === undefined)
+
+// —— 研究报告与上下文地图 ——
+const research = await backend.api['research:create'](
+  { title: '存储设计调研', body: '## 结论\n- 数据随 Git 仓库走' },
+  app,
+)
+check('research:create 返回摘要', research.report?.summary.includes('Git'))
+check(
+  '报告写入 Research 文件夹',
+  existsSync(path.join(workspaceData, 'Research', `${research.report.id}.md`)),
+)
+
+const researchBody = await backend.api['research:read']({ id: research.report.id }, app)
+check('research:read 读回正文', researchBody.body.includes('数据随 Git'))
+
+const researchList = await backend.api['research:list']({}, app)
+check('research:list 返回报告', researchList.reports.length === 1)
+
+const contextResult = await backend.api['workspace:context']({}, app)
+const contextKinds = new Set(contextResult.context.entries.map((entry) => entry.kind))
+check(
+  '上下文地图包含四类条目',
+  ['task-note', 'memo', 'review', 'research'].every((kind) => contextKinds.has(kind)),
+  [...contextKinds],
+)
+check('上下文地图写入 context-map.json', existsSync(path.join(workspaceData, 'context-map.json')))
+check(
+  '上下文条目都带 URI 与摘要',
+  contextResult.context.entries.every(
+    (entry) => entry.uri.startsWith('workingplane://') && entry.summary.length > 0,
+  ),
+)
 
 const statusAfterCalls = await backend.api['mcp:status']({}, app)
 check('mcp:status 统计调用次数', statusAfterCalls.calls >= 4, statusAfterCalls.calls)
@@ -344,7 +404,7 @@ const mcpReviewRecord = mcpReview.body.result?.structuredContent?.review
 check(
   'add_review 写详细评论文件',
   mcpReviewRecord?.kind === 'detail' &&
-    existsSync(path.join(state, 'data', 'Review', `${mcpReviewRecord.id}.md`)),
+    existsSync(path.join(workspaceData, 'Review', `${mcpReviewRecord.id}.md`)),
 )
 
 // —— 删除记录与任务联动清理 ——
@@ -355,7 +415,7 @@ const deletedMemo = await backend.api['activity:delete'](
 check('activity:delete 删除备忘录', deletedMemo.ok === true)
 check(
   '删除备忘录同时移除正文文件',
-  !existsSync(path.join(state, 'data', 'Memo', `${memoCreated.memo.id}.md`)),
+  !existsSync(path.join(workspaceData, 'Memo', `${memoCreated.memo.id}.md`)),
 )
 
 const deletedReview = await backend.api['activity:delete'](
@@ -365,7 +425,7 @@ const deletedReview = await backend.api['activity:delete'](
 check('activity:delete 删除评论', deletedReview.ok === true)
 check(
   '删除评论同时移除正文文件',
-  !existsSync(path.join(state, 'data', 'Review', `${mcpReviewRecord.id}.md`)),
+  !existsSync(path.join(workspaceData, 'Review', `${mcpReviewRecord.id}.md`)),
 )
 
 await backend.api['tasks:delete']({ id: created.task.id }, app)
@@ -377,6 +437,73 @@ check(
     afterTaskDelete.activity.reviews.length === 0,
 )
 
+// —— 切换工作区 ——
+const secondRoot = path.join(state, 'home', 'SecondWorkspace')
+const switched = await backend.api['workspace:root:set']({ root: secondRoot }, app)
+check(
+  '切换工作区后指向新的 .agentworkingplane',
+  switched.dataDir === path.join(secondRoot, '.agentworkingplane') &&
+    existsSync(switched.dataDir),
+)
+const freshTasks = await backend.api['tasks:list']({}, app)
+check('新工作区任务为空', freshTasks.tasks.length === 0)
+const configAfterSwitch = JSON.parse(
+  readFileSync(path.join(state, 'data', 'workspace.json'), 'utf8'),
+)
+check('根目录指针已更新', configAfterSwitch.root === secondRoot)
+
 await backend.onQuit(app)
+
+// —— 旧数据迁移：从应用数据目录复制到 .agentworkingplane ——
+const legacyState = path.join(root, 'legacy-state')
+for (const dir of ['data', 'home', 'cache']) {
+  mkdirSync(path.join(legacyState, dir), { recursive: true })
+}
+const legacyTask = { ...created.task, id: 'legacy-task-1', title: '旧任务' }
+await fsp.writeFile(
+  path.join(legacyState, 'data', 'tasks.json'),
+  JSON.stringify([legacyTask], null, 2),
+)
+await fsp.mkdir(path.join(legacyState, 'data', 'Memo'), { recursive: true })
+await fsp.writeFile(path.join(legacyState, 'data', 'Memo', 'old-memo.md'), '# 旧备忘')
+await fsp.writeFile(
+  path.join(legacyState, 'data', 'task-activity.json'),
+  JSON.stringify({
+    memos: [
+      {
+        id: 'old-memo',
+        taskId: 'legacy-task-1',
+        title: '旧备忘',
+        summary: '旧备忘',
+        actor: { kind: 'human', name: 'Lola', modelId: null },
+        createdAt: '2026-12-01T00:00:00.000Z',
+        updatedAt: '2026-12-01T00:00:00.000Z',
+        file: 'Memo/old-memo.md',
+      },
+    ],
+    submissions: [],
+    reviews: [],
+  }),
+)
+
+const legacyApp = {
+  ...app,
+  paths: async () => ({
+    data: path.join(legacyState, 'data'),
+    home: path.join(legacyState, 'home'),
+    cache: path.join(legacyState, 'cache'),
+  }),
+}
+await backend.init(legacyApp)
+
+const legacyRoot = path.join(legacyState, 'home', 'AgenticWorkingPlane', '.agentworkingplane')
+const migrated = await backend.api['tasks:list']({}, legacyApp)
+check(
+  '旧任务迁移到 .agentworkingplane',
+  migrated.tasks.length === 1 && migrated.tasks[0].title === '旧任务',
+)
+check('旧备忘录正文一并复制', existsSync(path.join(legacyRoot, 'Memo', 'old-memo.md')))
+
+await backend.onQuit(legacyApp)
 console.log(failed ? `BACKEND SMOKE FAILED (${failed})` : 'BACKEND SMOKE OK')
 process.exit(failed ? 1 : 0)

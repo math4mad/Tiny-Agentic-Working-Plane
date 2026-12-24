@@ -2,12 +2,14 @@
  * 主视图页：列表与详情，视图和选中项都由 URL 决定。
  */
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { X } from 'lucide-react'
 import { QuickAdd } from '@/components/QuickAdd'
 import { TaskDetail } from '@/components/TaskDetail'
 import { TaskList } from '@/components/TaskList'
 import { VIEW_ICON_CLASS, VIEW_ICONS } from '@/components/Sidebar'
 import { Button } from '@/components/ui/button'
 import { todayIso } from '@/domain/date'
+import { tagMeta } from '@/domain/tags'
 import { isViewId, tasksForView, VIEW_META } from '@/domain/views'
 import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
@@ -30,18 +32,28 @@ export function ViewPage() {
 
   const meta = VIEW_META[view]
   const ViewIcon = VIEW_ICONS[view]
-  const visibleTasks = tasksForView(tasks, view, todayIso())
+  const tag = search.tag ?? null
+  const viewTasks = tasksForView(tasks, view, todayIso())
+  const visibleTasks =
+    tag === null
+      ? viewTasks
+      : viewTasks.filter((task) => task.tags.some((item) => item.toLowerCase() === tag.toLowerCase()))
   const selectedTask = search.task ? tasks.find((task) => task.id === search.task) : undefined
   const isLoading = sync.status === 'idle' || sync.status === 'loading'
   const loadError = sync.status === 'error' ? sync.error : null
   const writeError = sync.status === 'error' ? null : sync.error
+  const tagInfo = tag === null ? null : tagMeta(tag)
 
   const openTask = (id: string): void => {
-    void navigate({ to: '/$view', params: { view }, search: { task: id } })
+    void navigate({ to: '/$view', params: { view }, search: { task: id, tag: search.tag } })
   }
 
   const closeTask = (): void => {
-    void navigate({ to: '/$view', params: { view }, search: {} })
+    void navigate({ to: '/$view', params: { view }, search: { tag: search.tag } })
+  }
+
+  const clearTag = (): void => {
+    void navigate({ to: '/$view', params: { view }, search: { task: search.task } })
   }
 
   return (
@@ -63,6 +75,21 @@ export function ViewPage() {
             </span>
           </header>
           <p className="pt-0.5 pb-5 text-[12.5px] text-muted-foreground">{meta.description}</p>
+
+          {tag !== null && (
+            <div className="mb-3 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={clearTag}
+                className="flex items-center gap-1.5 rounded-full border border-border/80 bg-muted/40 py-0.5 pr-1.5 pl-2 text-[11px] text-foreground/85 transition-colors hover:bg-accent"
+              >
+                {tagInfo !== null && <span className="text-[10px]">{tagInfo.emoji}</span>}
+                <span>{tag}</span>
+                <X className="size-3 text-muted-foreground" />
+              </button>
+              <span className="text-[11px] text-muted-foreground/70">按标签过滤</span>
+            </div>
+          )}
 
           {view !== 'logbook' && <QuickAdd view={view} />}
 

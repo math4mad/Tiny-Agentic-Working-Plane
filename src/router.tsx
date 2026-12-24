@@ -16,6 +16,8 @@ import { isViewId } from '@/domain/views'
 /** `/$view` 路由允许的搜索参数。 */
 export interface ViewSearch {
   task?: string
+  /** 按标签过滤当前视图。 */
+  tag?: string
 }
 
 const rootRoute = createRootRoute({
@@ -35,6 +37,7 @@ const viewRoute = createRoute({
   path: '/$view',
   validateSearch: (search: Record<string, unknown>): ViewSearch => ({
     task: typeof search.task === 'string' ? search.task : undefined,
+    tag: typeof search.tag === 'string' ? search.tag : undefined,
   }),
   beforeLoad: ({ params }) => {
     if (!isViewId(params.view)) {
@@ -49,6 +52,7 @@ const projectRoute = createRoute({
   path: '/projects/$projectId',
   validateSearch: (search: Record<string, unknown>): ViewSearch => ({
     task: typeof search.task === 'string' ? search.task : undefined,
+    tag: typeof search.tag === 'string' ? search.tag : undefined,
   }),
   component: ProjectPage,
 })

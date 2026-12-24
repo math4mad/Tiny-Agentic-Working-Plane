@@ -27,12 +27,12 @@ import { makeId } from './ids'
 import { storagePaths } from './storage'
 
 /** 索引中的备忘录：记录正文文件。 */
-interface StoredMemo extends Memo {
+export interface StoredMemo extends Memo {
   file: string
 }
 
 /** 索引中的评论：简短评论内联正文，详细评论记录文件。 */
-interface StoredReview extends Review {
+export interface StoredReview extends Review {
   body: string | null
   file: string | null
 }
@@ -165,6 +165,16 @@ export async function listActivity(taskId: string): Promise<TaskActivity> {
     submissions: byTime(index.submissions.filter((item) => item.taskId === taskId)),
     reviews: byTime(index.reviews.filter((item) => item.taskId === taskId)).map(toReview),
   }
+}
+
+/** 全量协作记录快照（含正文路径），供上下文地图重建使用。 */
+export async function activitySnapshot(): Promise<{
+  memos: StoredMemo[]
+  reviews: StoredReview[]
+  submissions: Submission[]
+}> {
+  const index = await readIndex()
+  return { memos: index.memos, reviews: index.reviews, submissions: index.submissions }
 }
 
 /** 新建备忘录：正文写入 Memo 文件夹。 */

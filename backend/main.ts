@@ -1,12 +1,14 @@
 import { initActivity } from './activity'
+import { rebuildContextMap } from './contextMap'
 import { initStorage } from './storage'
 import { initMcp, stopMcp } from './mcpService'
 
 /**
  * TinyJS 后端入口。
  *
- * 启动顺序：文件存储 → 协作记录目录 → MCP 服务器。页面通过 `api` 处理器读写任务，
- * Agent 通过 MCP 读写同一份数据，二者共用 `backend/tasks.ts` 的写入队列。
+ * 启动顺序：工作区文件存储 → 协作记录目录 → 上下文地图 → MCP 服务器。
+ * 页面通过 `api` 处理器读写任务，Agent 通过 MCP 读写同一份数据，
+ * 二者共用 `backend/tasks.ts` 的写入队列。
  */
 export { api } from './api'
 
@@ -14,6 +16,11 @@ export { api } from './api'
 export async function init(app: TinyApp): Promise<void> {
   await initStorage(app)
   await initActivity(app)
+  try {
+    await rebuildContextMap()
+  } catch (cause) {
+    console.error('context-map 重建失败', cause)
+  }
   await initMcp(app)
 }
 

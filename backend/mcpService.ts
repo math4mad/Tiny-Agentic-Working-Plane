@@ -1,11 +1,12 @@
 import type { McpStatus } from '../src/shared/taskApi'
 import { makeId } from './ids'
 import { createMcpServer, MCP_TOOLS, PROTOCOL_VERSION, SERVER_NAME, type McpServerHandle } from './mcp'
-import { storagePaths } from './storage'
 
 /**
  * MCP 生命周期：token / 端口 / 开关的持久化，服务器启动与关闭，
  * 以及给其他 Agent 读取的 `mcp.json` 描述文件。
+ *
+ * 注意：`mcp.json` 含 token，必须留在应用数据目录，不能写进随 Git 走的工作区。
  */
 
 /** 默认本地端口；被占用时服务器会改用随机端口并写回 store。 */
@@ -19,14 +20,14 @@ let calls = 0
 let lastCallAt: string | null = null
 let error: string | null = null
 let descriptor: string | null = null
+let appDataDir = ''
 
 /** 写入应用数据目录的 `mcp.json`，返回文件路径。 */
 async function writeDescriptor(): Promise<string | null> {
   if (!handle) return null
-  const { dataDir } = storagePaths()
-  if (!dataDir) return null
+  if (appDataDir.length === 0) return null
 
-  const file = `${dataDir}/mcp.json`
+  const file = `${appDataDir}/mcp.json`
   const health = handle.url.replace(/\/mcp$/, '/health')
   const payload = {
     name: SERVER_NAME,
@@ -53,6 +54,7 @@ async function writeDescriptor(): Promise<string | null> {
 /** 启动 MCP 服务器；已启动时直接返回。 */
 export async function startMcp(app: TinyApp): Promise<void> {
   if (handle || !enabled) return
+  appDataDir = (await app.paths()).data
 
   try {
     const info = await app.info()

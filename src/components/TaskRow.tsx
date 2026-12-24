@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { CopyTaskLink } from '@/components/CopyTaskLink'
 import { formatDueDate } from '@/domain/date'
+import { tagMeta } from '@/domain/tags'
 import { isOverdue, type Task } from '@/domain/task'
 import { PRIORITY_META } from '@/lib/taskMeta'
 import { cn } from '@/lib/utils'
@@ -106,15 +107,18 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
 
         {task.tags.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1">
-            {task.tags.map((tag) => (
-              <Badge
-                key={tag}
-                variant="outline"
-                className="h-4.5 rounded-md border-border/80 px-1.5 text-[10.5px] font-normal text-muted-foreground"
-              >
-                {tag}
-              </Badge>
-            ))}
+            {task.tags.map((tag) => {
+              const meta = tagMeta(tag)
+              return (
+                <Badge
+                  key={tag}
+                  variant="outline"
+                  className="h-4.5 rounded-md border-border/80 px-1.5 text-[10.5px] font-normal text-muted-foreground"
+                >
+                  {meta !== null ? `${meta.emoji} ${tag}` : tag}
+                </Badge>
+              )
+            })}
           </div>
         )}
       </div>

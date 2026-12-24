@@ -438,7 +438,7 @@ curl -s "$URL" \
   -d '{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"update_task","arguments":{"id":"5db947582decc33aeba55a44108ed774","priority":"high"}}}'
 ```
 
-期望：返回的 `structuredContent.task.priority` 为 `high`；桌面端 `tasks.json` 与界面同时更新
+期望：返回的 `structuredContent.task.priority` 为 `high`；桌面端 `.agentworkingplane/tasks.json` 与界面同时更新
 （页面与 MCP 共用 `backend/tasks.ts` 的同一写入队列，不会互相覆盖）。
 
 ### 用例 3：创建任务并挂到项目，再移到进行中
@@ -477,14 +477,19 @@ curl -s "$URL" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/j
 
 | 项 | 桌面端（TinyJS） | 浏览器预览 |
 | --- | --- | --- |
-| 任务 | 应用数据目录 `tasks.json` | `localStorage` `working-plane.tasks.v1` |
+| 任务 | `<workspace>/.agentworkingplane/tasks.json` | `localStorage` `working-plane.tasks.v1` |
+| 协作记录 | 同目录 `task-activity.json` + `Memo/`、`Review/` | `localStorage` `working-plane.task-activity.v1` |
+| 研究报告 | 同目录 `research.json` + `Research/` | 仅桌面端 |
+| 上下文地图 | 同目录 `context-map.json` | 仅桌面端 |
 | 工作区 | `localStorage` `working-plane.workspace.v1` | 同左 |
+| 工作区根目录 | 应用数据目录 `workspace.json` 指针 | 无 |
 
-- **MCP 只读写桌面后端的 `tasks.json`**，浏览器里的任务数据不会出现在 MCP 中。
-- 协作记录在桌面端存于 `task-activity.json` + `Memo/`、`Review/` 文件夹；浏览器预览整体落在 `working-plane.task-activity.v1`。
+- **MCP 只读写桌面后端的工作区文件**，浏览器里的任务数据不会出现在 MCP 中。
+- 数据布局见 [storage-design.md](storage-design.md)。
 - `workspaceId` 首次加载时自动生成并落盘；旧快照会补 UUID，种子工作区固定为 `workspace-local`。
 - 当前缺口：
   - 没有 `resolve_task_uri` 工具（Agent 必须自己拆 URI 字符串）。
   - 没有项目 / Area 工具，`projectId` 只能作为外键传递。
   - MCP 只能写提交与评论，不能删除协作记录（删除仅在页面提供）。
+  - 没有 `read_context_map` 工具，Agent 需按文件路径读取 `context-map.json`。
   - `workingplane://` 未注册为系统协议，也没有 `/tasks/<id>` 路由。

@@ -15,6 +15,17 @@ import type {
 } from '../src/shared/activityApi'
 import { ACTIVITY_API } from '../src/shared/activityApi'
 import type {
+  ContextResult,
+  ResearchCreateInput,
+  ResearchCreateResult,
+  ResearchListResult,
+  ResearchReadInput,
+  ResearchReadResult,
+  SetRootInput,
+  WorkspaceInfo,
+} from '../src/shared/workspaceApi'
+import { WORKSPACE_API } from '../src/shared/workspaceApi'
+import type {
   TaskCreateInput,
   TaskDeleteInput,
   TaskDeleteResult,
@@ -26,7 +37,10 @@ import type {
 import { TASK_API } from '../src/shared/taskApi'
 import type { Actor } from '../src/domain/activity'
 import * as activityService from './activity'
+import { rebuildContextMap } from './contextMap'
 import { mcpStatus } from './mcpService'
+import { createResearch, listResearch, readResearchBody } from './research'
+import { setWorkspaceRoot, workspaceInfo } from './storage'
 import * as taskService from './tasks'
 
 /**
@@ -162,6 +176,36 @@ export const api: Record<string, TinyApiHandler> = {
     }
     await activityService.deleteActivity(kind, requireString(input.id, '记录 id'))
     return { ok: true }
+  },
+
+  [WORKSPACE_API.info]: (): Promise<WorkspaceInfo> => workspaceInfo(),
+
+  [WORKSPACE_API.setRoot]: async (payload): Promise<WorkspaceInfo> => {
+    const input = asRecord(payload) as unknown as SetRootInput
+    return setWorkspaceRoot(requireString(input.root, '工作区路径'))
+  },
+
+  [WORKSPACE_API.context]: async (): Promise<ContextResult> => ({
+    context: await rebuildContextMap(),
+  }),
+
+  [WORKSPACE_API.researchList]: async (): Promise<ResearchListResult> => ({
+    reports: await listResearch(),
+  }),
+
+  [WORKSPACE_API.researchCreate]: async (payload): Promise<ResearchCreateResult> => {
+    const input = asRecord(payload) as unknown as ResearchCreateInput
+    return {
+      report: await createResearch({
+        title: requireString(input.title, '报告标题'),
+        body: requireString(input.body, '报告内容'),
+      }),
+    }
+  },
+
+  [WORKSPACE_API.researchRead]: async (payload): Promise<ResearchReadResult> => {
+    const input = asRecord(payload) as unknown as ResearchReadInput
+    return { body: await readResearchBody(requireString(input.id, '报告 id')) }
   },
 
   [TASK_API.mcpStatus]: (): unknown => mcpStatus(),

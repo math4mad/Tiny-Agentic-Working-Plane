@@ -1,12 +1,13 @@
 /**
- * 左侧导航栏：智能视图、Area/项目入口与外观设置。
+ * 左侧导航栏：智能视图、标签、Area/项目入口与外观设置。
  */
-import { useState } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import {
   CalendarDays,
   CheckCircle2,
   Folder,
+  FolderCog,
   FolderPlus,
   Inbox,
   Layers,
@@ -19,8 +20,10 @@ import { AgentStatus } from '@/components/AgentStatus'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ThemeMenu } from '@/components/ThemeMenu'
 import { WorkspaceDialog, type WorkspaceDialogMode } from '@/components/WorkspaceDialog'
+import { WorkspaceSettingsDialog } from '@/components/WorkspaceSettingsDialog'
 import { todayIso } from '@/domain/date'
-import { VIEW_IDS, VIEW_META, viewCounts, type ViewId } from '@/domain/views'
+import { DEFAULT_TAGS } from '@/domain/tags'
+import { VIEW_IDS, VIEW_META, isViewId, viewCounts, type ViewId } from '@/domain/views'
 import type { Project } from '@/domain/workspace'
 import { cn } from '@/lib/utils'
 import { useAppSelector } from '@/store/hooks'
@@ -86,6 +89,42 @@ function ProjectLink({ project }: { project: Project }) {
   )
 }
 
+/** 标签入口：点击后给当前视图加上 `?tag=` 过滤。 */
+function TagLink({
+  name,
+  emoji,
+  dotClass,
+  count,
+  view,
+  active,
+}: {
+  name: string
+  emoji: string
+  dotClass: string
+  count: number
+  view: ViewId
+  active: boolean
+}) {
+  return (
+    <Link
+      to="/$view"
+      params={{ view }}
+      search={{ tag: name }}
+      className={cn(
+        'flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground',
+        active && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
+      )}
+    >
+      <span className={cn('size-1.5 shrink-0 rounded-full', dotClass)} />
+      <span className="w-5 shrink-0 text-center text-[13px] leading-none">{emoji}</span>
+      <span className="truncate">{name}</span>
+      {count > 0 && (
+        <span className="ml-auto text-[10.5px] text-muted-foreground tabular-nums">{count}</span>
+      )}
+    </Link>
+  )
+}
+
 /** 左侧导航栏：智能视图 + Area/项目 + 底部 Agent 与外观。 */
 export function Sidebar() {
   const tasks = useAppSelector(selectAllTasks)
@@ -94,6 +133,37 @@ export function Sidebar() {
   const counts = viewCounts(tasks, todayIso())
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<WorkspaceDialogMode | null>(null)
+  const [workspaceOpen, setWorkspaceOpen] = useState(false)
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const activeTag = useRouterState(
+    { select: (state) => (state.location.search as { tag?: string }).tag ?? null },
+  )
+  const rawView = pathname.startsWith('/projects') ? '' : pathname.slice(1)
+  const currentView: ViewId = isViewId(rawView) ? rawView : 'today'
+
+  /** 默认标签 + 任务里出现的自定义标签，附未完成计数。 */
+  const tagRows = useMemo(() => {
+    const countsByTag = new Map<string, number>(DEFAULT_TAGS.map((tag) => [tag.name, 0]))
+    for (const task of tasks) {
+      if (task.status === 'completed') continue
+      for (const raw of task.tags) {
+        const known = DEFAULT_TAGS.find((tag) => tag.name.toLowerCase() === raw.toLowerCase())
+        const name = known?.name ?? raw
+        countsByTag.set(name, (countsByTag.get(name) ?? 0) + 1)
+      }
+    }
+
+    const defaults = DEFAULT_TAGS.map((tag) => ({ ...tag, count: countsByTag.get(tag.name) ?? 0 }))
+    const extras = [...countsByTag.keys()]
+      .filter((name) => !DEFAULT_TAGS.some((tag) => tag.name === name))
+      .map((name) => ({
+        name,
+        emoji: '🏷️',
+        dotClass: 'bg-muted-foreground/40',
+        count: countsByTag.get(name) ?? 0,
+      }))
+    return [...defaults, ...extras]
+  }, [tasks])
 
   const ungrouped = projects.filter(
     (project) => project.areaId === null || !areas.some((area) => area.id === project.areaId),
@@ -167,13 +237,40 @@ export function Sidebar() {
             </div>
           )}
         </div>
+
+        <div className="mt-1 border-t border-sidebar-border/70 px-1 pt-2 pb-3">
+          <p className="px-1.5 pb-1 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/70 uppercase">
+            标签
+          </p>
+          {tagRows.map((tag) => (
+            <TagLink
+              key={tag.name}
+              name={tag.name}
+              emoji={tag.emoji}
+              dotClass={tag.dotClass}
+              count={tag.count}
+              view={currentView}
+              active={activeTag === tag.name}
+            />
+          ))}
+        </div>
       </ScrollArea>
 
       <AgentStatus />
 
-      <div className="border-t border-sidebar-border p-2">
+      <div className="flex flex-col gap-0.5 border-t border-sidebar-border p-2">
+        <button
+          type="button"
+          onClick={() => setWorkspaceOpen(true)}
+          className="flex h-7 items-center gap-2 rounded-[7px] px-1.5 text-[12px] text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+        >
+          <FolderCog className="size-3.5" strokeWidth={2.2} />
+          工作区
+        </button>
         <ThemeMenu />
       </div>
+
+      {workspaceOpen && <WorkspaceSettingsDialog onClose={() => setWorkspaceOpen(false)} />}
 
       {dialog !== null && (
         <WorkspaceDialog

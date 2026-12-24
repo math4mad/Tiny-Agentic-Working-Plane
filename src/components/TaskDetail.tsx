@@ -17,8 +17,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { TaskActivityPanel } from '@/components/activity/TaskActivityPanel'
+import { TaskTags } from '@/components/TaskTags'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -314,19 +314,10 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
             />
           </div>
 
-          {task.tags.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1">
-              {task.tags.map((tag) => (
-                <Badge
-                  key={tag}
-                  variant="outline"
-                  className="h-4.5 rounded-md border-border/80 px-1.5 text-[10.5px] font-normal text-muted-foreground"
-                >
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          )}
+          <div className="mt-2 flex flex-col gap-1">
+            <span className="px-0.5 text-[10.5px] text-muted-foreground/70">标签</span>
+            <TaskTags task={task} />
+          </div>
 
           <TaskActivityPanel task={task} workspaceId={workspaceId} />
 
