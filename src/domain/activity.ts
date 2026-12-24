@@ -108,6 +108,8 @@ export function actorEmoji(actor: Actor): string {
 export function summarizeMarkdown(markdown: string, limit = 80): string {
   const plain = markdown
     .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/^\s*\|?[\s:|-]+\|?\s*$/gm, ' ')
+    .replace(/\|/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[#>*_`~-]+/g, ' ')

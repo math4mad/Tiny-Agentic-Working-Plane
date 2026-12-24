@@ -104,6 +104,12 @@ Stage 9 目标：把任务数据从应用私有目录迁到「随 Git 仓库走�
 - 报告标题即文件名摘要来源，正文使用 Markdown；与备忘录共用编辑器与渲染器。
 - 报告不归属单个任务，但可以被任意任务的备忘录 / 评论以 URI 或路径引用。
 
+## 5.1 Stage 与 Git（只读）
+
+- `<workspace root>/Stage/*.md`：阶段文档，只读取、不复制；项目视图的 Stage 页签按更新时间倒序列出标题与摘要。
+- Git Tree 直接在工作区根目录执行 `git log` 与 `git worktree list`，参数以数组传入，不经 shell。
+- 两者都属于「仓库内容」，不写入 `.agentworkingplane/`，因此不需要迁移。
+
 ## 6. 默认标签
 
 Stage 9 规定的默认标签集（颜色与 emoji 参照 Things 风格标签栏）：

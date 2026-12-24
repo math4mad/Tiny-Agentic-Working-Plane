@@ -26,6 +26,14 @@ import type {
 } from '../src/shared/workspaceApi'
 import { WORKSPACE_API } from '../src/shared/workspaceApi'
 import type {
+  GitTree,
+  ReadmeResult,
+  StageListResult,
+  StageReadInput,
+  StageReadResult,
+} from '../src/shared/repoApi'
+import { REPO_API } from '../src/shared/repoApi'
+import type {
   TaskCreateInput,
   TaskDeleteInput,
   TaskDeleteResult,
@@ -40,6 +48,7 @@ import * as activityService from './activity'
 import { rebuildContextMap } from './contextMap'
 import { mcpStatus } from './mcpService'
 import { createResearch, listResearch, readResearchBody } from './research'
+import { gitTree, listStage, readReadme, readStage } from './repo'
 import { setWorkspaceRoot, workspaceInfo } from './storage'
 import * as taskService from './tasks'
 
@@ -207,6 +216,17 @@ export const api: Record<string, TinyApiHandler> = {
     const input = asRecord(payload) as unknown as ResearchReadInput
     return { body: await readResearchBody(requireString(input.id, '报告 id')) }
   },
+
+  [REPO_API.stageList]: async (): Promise<StageListResult> => ({ stages: await listStage() }),
+
+  [REPO_API.stageRead]: async (payload): Promise<StageReadResult> => {
+    const input = asRecord(payload) as unknown as StageReadInput
+    return { body: await readStage(requireString(input.name, 'Stage 文件名')) }
+  },
+
+  [REPO_API.gitTree]: async (): Promise<GitTree> => gitTree(),
+
+  [REPO_API.readme]: async (): Promise<ReadmeResult> => readReadme(),
 
   [TASK_API.mcpStatus]: (): unknown => mcpStatus(),
 }

@@ -44,13 +44,49 @@ declare interface TjsServeOptions {
   listenIp?: string
 }
 
+/** 目录项。 */
+declare interface TjsDirEnt {
+  name: string
+  isFile: boolean
+  isDirectory: boolean
+}
+
+/** `tjs.readDir()` 返回的目录句柄。 */
+declare interface TjsDirHandle extends AsyncIterableIterator<TjsDirEnt> {
+  close(): Promise<void>
+}
+
+/** 子进程输出流。 */
+declare interface TjsProcessStream {
+  text(): Promise<string>
+}
+
+/** 子进程句柄。 */
+declare interface TjsProcess {
+  pid: number
+  stdout: TjsProcessStream | null
+  stderr: TjsProcessStream | null
+  wait(): Promise<{ exit_status: number }>
+  kill(signal?: string): void
+}
+
 /** txiki.js 注入的全局对象（仅声明本项目用到的成员）。 */
 declare const tjs: {
   makeDir(path: string, options?: { recursive?: boolean }): Promise<void>
   readFile(path: string): Promise<Uint8Array>
   writeFile(path: string, data: string | Uint8Array): Promise<void>
-  stat(path: string): Promise<{ size: number; isDirectory: boolean }>
+  stat(path: string): Promise<{ size: number; isDirectory: boolean; mtim?: Date }>
   remove(path: string, options?: { force?: boolean; recursive?: boolean }): Promise<void>
   rename(from: string, to: string): Promise<void>
+  readDir(path: string): Promise<TjsDirHandle>
+  spawn(
+    args: string | string[],
+    options?: {
+      cwd?: string
+      stdin?: 'inherit' | 'pipe' | 'ignore'
+      stdout?: 'inherit' | 'pipe' | 'ignore'
+      stderr?: 'inherit' | 'pipe' | 'ignore'
+    },
+  ): TjsProcess
   serve(options: TjsServeOptions): TjsServer
 }

@@ -13,10 +13,26 @@ type Block =
   | { type: 'paragraph'; text: string }
   | { type: 'quote'; lines: string[] }
   | { type: 'list'; ordered: boolean; items: string[] }
+  | { type: 'table'; header: string[]; rows: string[][] }
   | { type: 'code'; text: string }
   | { type: 'hr' }
 
-const BLOCK_START = /^(#{1,6}\s|```|>\s?|\s*[-*+]\s+|\s*\d+[.)]\s+|(---|\*\*\*|___)\s*$)/
+const BLOCK_START = /^(#{1,6}\s|```|>\s?|\s*[-*+]\s+|\s*\d+[.)]\s+|(---|\*\*\*|___)\s*$|\|)/
+
+/** 拆分表格行。 */
+function splitRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => cell.trim())
+}
+
+/** 判断一行是否为表格分隔行（`| --- | :---: |`）。 */
+function isTableDivider(line: string): boolean {
+  return /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line)
+}
 
 /** 把 Markdown 切成块。 */
 function parseBlocks(source: string): Block[] {
@@ -63,6 +79,18 @@ function parseBlocks(source: string): Block[] {
         index += 1
       }
       blocks.push({ type: 'quote', lines: quote })
+      continue
+    }
+
+    if (/^\s*\|/.test(line) && index + 1 < lines.length && isTableDivider(lines[index + 1])) {
+      const header = splitRow(line)
+      index += 2
+      const rows: string[][] = []
+      while (index < lines.length && /^\s*\|/.test(lines[index])) {
+        rows.push(splitRow(lines[index]))
+        index += 1
+      }
+      blocks.push({ type: 'table', header, rows })
       continue
     }
 
@@ -155,7 +183,11 @@ export function MarkdownView({ markdown, className }: MarkdownViewProps) {
         switch (block.type) {
           case 'heading': {
             const size =
-              block.level <= 1 ? 'text-[15px]' : block.level === 2 ? 'text-[13.5px]' : 'text-[13px]'
+              block.level <= 1
+                ? 'text-[18px] leading-7'
+                : block.level === 2
+                  ? 'text-[15px] leading-6'
+                  : 'text-[13.5px]'
             return (
               <p key={key} className={cn('font-semibold', size)}>
                 {renderInline(block.text, key)}
@@ -192,6 +224,39 @@ export function MarkdownView({ markdown, className }: MarkdownViewProps) {
               </ListTag>
             )
           }
+          case 'table':
+            return (
+              <div key={key} className="overflow-x-auto">
+                <table className="w-full border-collapse text-[11.5px]">
+                  <thead>
+                    <tr>
+                      {block.header.map((cell, cellIndex) => (
+                        <th
+                          key={`${key}-h-${cellIndex}`}
+                          className="border-b border-border/80 px-2 py-1 text-left font-medium text-muted-foreground"
+                        >
+                          {renderInline(cell, `${key}-h-${cellIndex}`)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {block.rows.map((row, rowIndex) => (
+                      <tr key={`${key}-r-${rowIndex}`} className="border-b border-border/50 last:border-0">
+                        {row.map((cell, cellIndex) => (
+                          <td
+                            key={`${key}-r-${rowIndex}-${cellIndex}`}
+                            className="px-2 py-1 align-top"
+                          >
+                            {renderInline(cell, `${key}-r-${rowIndex}-${cellIndex}`)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
           case 'code':
             return (
               <pre

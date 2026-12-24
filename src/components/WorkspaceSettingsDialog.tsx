@@ -212,7 +212,7 @@ export function WorkspaceSettingsDialog({ onClose }: WorkspaceSettingsDialogProp
       <Modal
         title="工作区"
         subtitle="数据随 Git 仓库走：.agentworkingplane/"
-        widthClass="max-w-xl"
+        widthClass="max-w-3xl"
         onClose={onClose}
         footer={
           <Button size="sm" onClick={onClose}>

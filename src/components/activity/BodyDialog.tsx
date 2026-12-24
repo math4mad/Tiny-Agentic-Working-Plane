@@ -21,6 +21,7 @@ export function BodyDialog({ title, uri, load, onClose }: BodyDialogProps) {
   const [body, setBody] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [mode, setMode] = useState<'render' | 'source'>('render')
   // 正文加载函数每次渲染都会新建，用 ref 固定最新实现，避免 effect 反复触发。
   const loadRef = useRef(load)
   loadRef.current = load
@@ -47,7 +48,7 @@ export function BodyDialog({ title, uri, load, onClose }: BodyDialogProps) {
       title={title}
       subtitle={uri}
       subtitleMono
-      widthClass="max-w-lg"
+      widthClass="max-w-3xl"
       onClose={onClose}
       footer={
         <>
@@ -77,7 +78,42 @@ export function BodyDialog({ title, uri, load, onClose }: BodyDialogProps) {
       ) : body === null ? (
         <p className="text-[12px] text-muted-foreground">正在读取正文…</p>
       ) : (
-        <MarkdownView markdown={body} />
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-end gap-1">
+            <button
+              type="button"
+              onClick={() => setMode('render')}
+              className={
+                mode === 'render'
+                  ? 'rounded bg-secondary px-2 py-0.5 text-[10.5px] font-medium text-secondary-foreground'
+                  : 'rounded px-2 py-0.5 text-[10.5px] text-muted-foreground hover:text-foreground'
+              }
+            >
+              渲染
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('source')}
+              className={
+                mode === 'source'
+                  ? 'rounded bg-secondary px-2 py-0.5 text-[10.5px] font-medium text-secondary-foreground'
+                  : 'rounded px-2 py-0.5 text-[10.5px] text-muted-foreground hover:text-foreground'
+              }
+            >
+              原文
+            </button>
+          </div>
+
+          <div className="max-h-[62vh] overflow-y-auto pr-1">
+            {mode === 'render' ? (
+              <MarkdownView markdown={body} />
+            ) : (
+              <pre className="font-mono text-[11px] leading-5 whitespace-pre-wrap wrap-break-word text-foreground/85">
+                {body}
+              </pre>
+            )}
+          </div>
+        </div>
       )}
     </Modal>
   )

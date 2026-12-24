@@ -48,7 +48,7 @@ export function SubmissionDialog({ taskId, onClose }: SubmissionDialogProps) {
     <Modal
       title="记录提交"
       subtitle="提交时间自动记录；提交人可以是 Agent 或 Human"
-      widthClass="max-w-md"
+      widthClass="max-w-lg"
       onClose={onClose}
       footer={
         <>

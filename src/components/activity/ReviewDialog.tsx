@@ -77,7 +77,7 @@ export function ReviewDialog({ taskId, onClose }: ReviewDialogProps) {
     <Modal
       title="新增评论"
       subtitle="简短评论内联保存；详细评论以 Markdown 文件保存"
-      widthClass="max-w-lg"
+      widthClass="max-w-2xl"
       onClose={onClose}
       footer={
         <>

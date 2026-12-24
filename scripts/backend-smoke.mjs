@@ -8,6 +8,7 @@
  *   pnpm smoke:backend
  */
 import { build } from 'esbuild'
+import { execFileSync, spawn as spawnProcess } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -36,7 +37,7 @@ globalThis.tjs = {
   env: { HOME: path.join(state, 'home') },
   async stat(target) {
     const info = await fsp.stat(target)
-    return { size: info.size, isDirectory: info.isDirectory() }
+    return { size: info.size, isDirectory: info.isDirectory(), mtim: info.mtime }
   },
   makeDir: (target) => fsp.mkdir(target, { recursive: true }),
   async readFile(target) {
@@ -45,6 +46,50 @@ globalThis.tjs = {
   writeFile: (target, data) => fsp.writeFile(target, data),
   rename: (from, to) => fsp.rename(from, to),
   remove: (target) => fsp.rm(target, { recursive: true, force: true }),
+  async readDir(target) {
+    const entries = await fsp.readdir(target, { withFileTypes: true })
+    return {
+      async *[Symbol.asyncIterator]() {
+        for (const entry of entries) {
+          yield {
+            name: entry.name,
+            isFile: entry.isFile(),
+            isDirectory: entry.isDirectory(),
+          }
+        }
+      },
+      async close() {},
+    }
+  },
+  spawn(args, options = {}) {
+    const [command, ...rest] = Array.isArray(args) ? args : [args]
+    const child = spawnProcess(command, rest, {
+      cwd: options.cwd,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    const collect = (stream) =>
+      stream === null
+        ? null
+        : {
+            text: () =>
+              new Promise((resolve, reject) => {
+                let data = ''
+                stream.setEncoding('utf8')
+                stream.on('data', (chunk) => {
+                  data += chunk
+                })
+                stream.on('end', () => resolve(data))
+                stream.on('error', reject)
+              }),
+          }
+    return {
+      pid: child.pid ?? 0,
+      stdout: collect(child.stdout),
+      stderr: collect(child.stderr),
+      wait: () => new Promise((resolve) => child.on('close', (code) => resolve({ exit_status: code ?? 0 }))),
+      kill: (signal) => child.kill(signal),
+    }
+  },
   serve({ fetch, port }) {
     serverFetch = fetch
     return { port: port || 45999, close: async () => {} }
@@ -112,6 +157,50 @@ check(
     (name) => typeof backend.api[name] === 'function',
   ),
 )
+
+// —— 项目视图：Git Tree 与 Stage ——
+const gitBefore = await backend.api['repo:git:tree']({}, app)
+check('非 Git 工作区返回 isRepo=false', gitBefore.isRepo === false && gitBefore.error !== null)
+
+execFileSync('git', ['-C', workspaceRoot, 'init'], { stdio: 'ignore' })
+execFileSync('git', ['-C', workspaceRoot, 'config', 'user.email', 'smoke@example.com'])
+execFileSync('git', ['-C', workspaceRoot, 'config', 'user.name', 'Smoke'])
+await fsp.writeFile(path.join(workspaceRoot, 'README.md'), '# smoke')
+execFileSync('git', ['-C', workspaceRoot, 'add', '.'], { stdio: 'ignore' })
+execFileSync('git', ['-C', workspaceRoot, 'commit', '-m', 'init smoke'], { stdio: 'ignore' })
+
+const gitAfter = await backend.api['repo:git:tree']({}, app)
+check(
+  'repo:git:tree 读取提交',
+  gitAfter.isRepo === true &&
+    gitAfter.commits.length >= 1 &&
+    gitAfter.commits[0].subject.includes('init'),
+)
+check(
+  'repo:git:tree 读取 worktree',
+  gitAfter.worktrees.length >= 1 && gitAfter.worktrees[0].path.length > 0,
+)
+
+const readme = await backend.api['repo:readme']({}, app)
+check(
+  'repo:readme 读取工作区 README',
+  readme.exists === true && readme.name === 'README.md' && readme.body.includes('smoke'),
+)
+
+await fsp.mkdir(path.join(workspaceRoot, 'Stage'), { recursive: true })
+await fsp.writeFile(
+  path.join(workspaceRoot, 'Stage', 'stage-demo.md'),
+  '# Stage 演示\n\n## 目标\n- 验证 Stage 列表与摘要\n',
+)
+const stages = await backend.api['repo:stage:list']({}, app)
+check(
+  'repo:stage:list 读取标题与摘要',
+  stages.stages.length === 1 &&
+    stages.stages[0].title === 'Stage 演示' &&
+    stages.stages[0].summary.includes('验证'),
+)
+const stageBody = await backend.api['repo:stage:read']({ name: 'stage-demo.md' }, app)
+check('repo:stage:read 读回正文', stageBody.body.includes('Stage 演示'))
 
 const empty = await backend.api['tasks:list']({}, app)
 check('init 后任务集合为空', Array.isArray(empty.tasks) && empty.tasks.length === 0)

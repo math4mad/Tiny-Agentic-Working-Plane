@@ -83,7 +83,7 @@ export function MemoDialog({ taskId, memo, onClose }: MemoDialogProps) {
     <Modal
       title={memo === undefined ? '添加备忘录' : '编辑备忘录'}
       subtitle="正文以 Markdown 文件保存，列表只显示标题与一句话摘要"
-      widthClass="max-w-lg"
+      widthClass="max-w-2xl"
       onClose={onClose}
       footer={
         <>

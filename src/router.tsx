@@ -18,6 +18,8 @@ export interface ViewSearch {
   task?: string
   /** 按标签过滤当前视图。 */
   tag?: string
+  /** 项目视图的页签：overview / timeline / stage / git / research。 */
+  tab?: string
 }
 
 const rootRoute = createRootRoute({
@@ -53,6 +55,7 @@ const projectRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): ViewSearch => ({
     task: typeof search.task === 'string' ? search.task : undefined,
     tag: typeof search.tag === 'string' ? search.tag : undefined,
+    tab: typeof search.tab === 'string' ? search.tab : undefined,
   }),
   component: ProjectPage,
 })
