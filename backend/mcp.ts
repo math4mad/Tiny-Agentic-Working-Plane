@@ -76,6 +76,7 @@ const TASK_FIELDS: Record<string, Json> = {
     type: ['string', 'null'],
     description: '所属项目 id；null 表示不归属项目',
   },
+  pinned: { type: 'boolean', description: '是否置顶（置顶任务排在同一状态分组的更前）' },
 }
 
 /** 暴露给 Agent 的工具集合。 */
@@ -251,6 +252,12 @@ function viewArg(args: Record<string, Json>): ViewId | undefined {
     : undefined
 }
 
+/** 读取布尔参数。 */
+function booleanArg(args: Record<string, Json>, key: string): boolean | undefined {
+  const value = args[key]
+  return typeof value === 'boolean' ? value : undefined
+}
+
 /** 把工具参数装配为新建草稿。 */
 function draftFrom(args: Record<string, Json>): TaskDraft {
   const title = stringArg(args, 'title')
@@ -265,6 +272,7 @@ function draftFrom(args: Record<string, Json>): TaskDraft {
     projectId: projectId === null || typeof projectId === 'string' ? projectId : undefined,
     dueDate: dueDate === null ? null : typeof dueDate === 'string' ? dueDate : undefined,
     tags: stringArrayArg(args, 'tags'),
+    pinned: booleanArg(args, 'pinned'),
   }
 }
 
@@ -279,6 +287,7 @@ function patchFrom(args: Record<string, Json>): TaskPatch {
     status: stringArg(args, 'status') as TaskStatus | undefined,
     priority: stringArg(args, 'priority') as TaskPriority | undefined,
     tags: stringArrayArg(args, 'tags'),
+    pinned: booleanArg(args, 'pinned'),
   }
   if (projectId === null || typeof projectId === 'string') patch.projectId = projectId
   if (dueDate === null || typeof dueDate === 'string') patch.dueDate = dueDate

@@ -48,6 +48,7 @@ function isTask(value: unknown): value is Task {
     (candidate.projectId === undefined ||
       candidate.projectId === null ||
       typeof candidate.projectId === 'string') &&
+    (candidate.pinned === undefined || typeof candidate.pinned === 'boolean') &&
     isBucket(candidate.bucket) &&
     isStatus(candidate.status)
   )

@@ -7,7 +7,14 @@ import { isIsoDate, type IsoDate } from './date'
 import { TASK_PRIORITIES, type TaskBucket, type TaskDraft, type TaskPriority } from './task'
 
 /** 可能校验失败的字段名。 */
-export type TaskField = 'title' | 'notes' | 'dueDate' | 'tags' | 'priority' | 'projectId'
+export type TaskField =
+  | 'title'
+  | 'notes'
+  | 'dueDate'
+  | 'tags'
+  | 'priority'
+  | 'projectId'
+  | 'pinned'
 
 /** 单条校验错误：字段 + 可读提示，直接用于表单展示。 */
 export interface ValidationError {
@@ -24,6 +31,7 @@ export interface NormalizedTaskDraft {
   projectId: string | null
   dueDate: IsoDate | null
   tags: string[]
+  pinned: boolean
 }
 
 /** 标签数量与单个标签长度的上限，避免任务卡被标签淹没。 */
@@ -53,6 +61,7 @@ export function validateTaskDraft(
   const dueDate = draft.dueDate ?? null
   const priority = draft.priority ?? 'medium'
   const projectId = draft.projectId ?? null
+  const pinned = draft.pinned === true
   const errors: ValidationError[] = []
 
   if (title.length === 0) {
@@ -79,6 +88,10 @@ export function validateTaskDraft(
     errors.push({ field: 'tags', message: `单个标签不能超过 ${MAX_TAG_LENGTH} 个字符` })
   }
 
+  if (draft.pinned !== undefined && typeof draft.pinned !== 'boolean') {
+    errors.push({ field: 'pinned', message: '置顶字段必须为布尔值' })
+  }
+
   const normalized: NormalizedTaskDraft = {
     title,
     notes: draft.notes?.trim() ?? '',
@@ -87,6 +100,7 @@ export function validateTaskDraft(
     projectId,
     dueDate,
     tags,
+    pinned,
   }
 
   return pipe(

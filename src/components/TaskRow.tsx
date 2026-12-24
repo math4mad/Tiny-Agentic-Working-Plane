@@ -1,10 +1,11 @@
 /**
  * 任务行：列表中的最小单元，负责展示与勾选，不直接访问数据层。
  */
-import { Flag } from 'lucide-react'
+import { Flag, Pin } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { CopyTaskLink } from '@/components/CopyTaskLink'
+import { TaskContextMenu } from '@/components/TaskContextMenu'
 import { formatDueDate } from '@/domain/date'
 import { tagMeta } from '@/domain/tags'
 import { isOverdue, type Task } from '@/domain/task'
@@ -21,7 +22,7 @@ export interface TaskRowProps {
   onToggle: (task: Task, completed: boolean) => void
 }
 
-/** 单条任务行：勾选、标题、备注、标签与到期日。 */
+/** 单条任务行：勾选、标题、备注、标签与到期日；右键打开完整操作菜单。 */
 export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
   const completed = task.status === 'completed'
   const overdue = isOverdue(task, new Date())
@@ -33,101 +34,109 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
   const priority = PRIORITY_META[task.priority]
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-pressed={selected}
-      onClick={() => onSelect(task.id)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          onSelect(task.id)
-        }
-      }}
-      className={cn(
-        'group flex cursor-default items-start gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-accent/55 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none',
-        selected && 'bg-accent',
-      )}
-    >
-      <Checkbox
-        checked={completed}
-        aria-label={completed ? `取消完成 ${task.title}` : `完成 ${task.title}`}
-        className="mt-0.75 size-4.5 rounded-full border-[1.5px] border-input/80 shadow-none"
-        onClick={(event) => event.stopPropagation()}
-        onCheckedChange={(checked) => onToggle(task, checked === true)}
-      />
+    <TaskContextMenu task={task}>
+      <div
+        role="button"
+        tabIndex={0}
+        aria-pressed={selected}
+        onClick={() => onSelect(task.id)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onSelect(task.id)
+          }
+        }}
+        className={cn(
+          'group flex cursor-default items-start gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-accent/55 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none',
+          selected && 'bg-accent',
+        )}
+      >
+        <Checkbox
+          checked={completed}
+          aria-label={completed ? `取消完成 ${task.title}` : `完成 ${task.title}`}
+          className="mt-0.75 size-4.5 rounded-full border-[1.5px] border-input/80 shadow-none"
+          onClick={(event) => event.stopPropagation()}
+          onCheckedChange={(checked) => onToggle(task, checked === true)}
+        />
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-3">
-          <span
-            className={cn(
-              'truncate text-[15px] leading-5.5',
-              completed && 'text-muted-foreground line-through',
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-2">
+            {task.pinned && (
+              <Pin
+                aria-label="已置顶"
+                className="size-3 shrink-0 self-center fill-primary/20 text-primary"
+              />
             )}
-          >
-            {task.title}
-          </span>
-          {task.dueDate !== null && (
             <span
               className={cn(
-                'ml-auto flex shrink-0 items-center gap-1 text-[11.5px] tabular-nums',
-                overdue ? 'text-flag' : 'text-muted-foreground',
+                'truncate text-[15px] leading-5.5',
+                completed && 'text-muted-foreground line-through',
               )}
             >
-              {overdue && <Flag className="size-3" />}
-              {formatDueDate(task.dueDate, new Date())}
+              {task.title}
             </span>
-          )}
-        </div>
-
-        {task.notes.length > 0 && (
-          <p className="mt-0.5 truncate text-[12.5px] leading-5 text-muted-foreground">
-            {task.notes}
-          </p>
-        )}
-
-        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <span className={cn('size-1.5 shrink-0 rounded-full', priority.dotClass)} />
-          <span className={completed ? undefined : priority.textClass}>{priority.label}</span>
-          {project !== null && (
-            <>
-              <span className="text-border">·</span>
-              <span className="truncate">{project.name}</span>
-            </>
-          )}
-          {task.status === 'in_progress' && (
-            <Badge
-              variant="outline"
-              className="h-4.25 rounded-md border-sky-600/30 px-1.5 text-[10px] font-normal text-sky-600"
-            >
-              进行中
-            </Badge>
-          )}
-        </div>
-
-        {task.tags.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            {task.tags.map((tag) => {
-              const meta = tagMeta(tag)
-              return (
-                <Badge
-                  key={tag}
-                  variant="outline"
-                  className="h-4.5 rounded-md border-border/80 px-1.5 text-[10.5px] font-normal text-muted-foreground"
-                >
-                  {meta !== null ? `${meta.emoji} ${tag}` : tag}
-                </Badge>
-              )
-            })}
+            {task.dueDate !== null && (
+              <span
+                className={cn(
+                  'ml-auto flex shrink-0 items-center gap-1 text-[11.5px] tabular-nums',
+                  overdue ? 'text-flag' : 'text-muted-foreground',
+                )}
+              >
+                {overdue && <Flag className="size-3" />}
+                {formatDueDate(task.dueDate, new Date())}
+              </span>
+            )}
           </div>
-        )}
-      </div>
 
-      <CopyTaskLink
-        task={task}
-        workspaceId={workspaceId}
-        className="mt-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-      />
-    </div>
+          {task.notes.length > 0 && (
+            <p className="mt-0.5 truncate text-[12.5px] leading-5 text-muted-foreground">
+              {task.notes}
+            </p>
+          )}
+
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className={cn('size-1.5 shrink-0 rounded-full', priority.dotClass)} />
+            <span className={completed ? undefined : priority.textClass}>{priority.label}</span>
+            {project !== null && (
+              <>
+                <span className="text-border">·</span>
+                <span className="truncate">{project.name}</span>
+              </>
+            )}
+            {task.status === 'in_progress' && (
+              <Badge
+                variant="outline"
+                className="h-4.25 rounded-md border-sky-600/30 px-1.5 text-[10px] font-normal text-sky-600"
+              >
+                进行中
+              </Badge>
+            )}
+          </div>
+
+          {task.tags.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {task.tags.map((tag) => {
+                const meta = tagMeta(tag)
+                return (
+                  <Badge
+                    key={tag}
+                    variant="outline"
+                    className="h-4.5 rounded-md border-border/80 px-1.5 text-[10.5px] font-normal text-muted-foreground"
+                  >
+                    {meta !== null ? `${meta.emoji} ${tag}` : tag}
+                  </Badge>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        <CopyTaskLink
+          task={task}
+          workspaceId={workspaceId}
+          className="mt-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+        />
+      </div>
+    </TaskContextMenu>
   )
 }

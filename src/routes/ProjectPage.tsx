@@ -15,11 +15,13 @@ import {
   Link2,
   List,
   MoreHorizontal,
+  Pin,
   Plus,
   ScrollText,
   SquareKanban,
   type LucideIcon,
 } from 'lucide-react'
+import { TaskContextMenu } from '@/components/TaskContextMenu'
 import { TaskDetail } from '@/components/TaskDetail'
 import { GitTreePanel } from '@/components/project/GitTreePanel'
 import { ProjectListPanel } from '@/components/project/ProjectListPanel'
@@ -111,129 +113,137 @@ function KanbanCard({
   const workspaceId = useAppSelector(selectWorkspaceId)
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      draggable
-      onDragStart={(event) => onDragStart(task, event)}
-      onDragEnd={onDragEnd}
-      onClick={() => onOpen(task.id)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          onOpen(task.id)
-        }
-      }}
-      className="cursor-grab rounded-xl active:cursor-grabbing focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
-    >
-      <motion.div
-        layout="position"
-        initial={{ opacity: 0, y: 5 }}
-        animate={{ opacity: dragging ? 0.45 : 1, y: 0 }}
-        exit={{ opacity: 0, x: -6, transition: { duration: 0.12 } }}
-        transition={{
-          duration: 0.18,
-          layout: { type: 'spring', stiffness: 500, damping: 40 },
+    <TaskContextMenu task={task}>
+      <div
+        role="button"
+        tabIndex={0}
+        draggable
+        onDragStart={(event) => onDragStart(task, event)}
+        onDragEnd={onDragEnd}
+        onClick={() => onOpen(task.id)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onOpen(task.id)
+          }
         }}
-        className="group/card flex items-start gap-2 rounded-xl border border-border/70 bg-card p-2.5 transition-all hover:border-border hover:shadow-sm"
+        className="cursor-grab rounded-xl active:cursor-grabbing focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
       >
-      <Checkbox
-        checked={done}
-        aria-label={done ? `取消完成 ${task.title}` : `完成 ${task.title}`}
-        className="mt-0.5 size-4 shrink-0 rounded-full border-[1.5px] border-input/80 shadow-none"
-        onClick={(event) => event.stopPropagation()}
-        onCheckedChange={(checked) => onToggle(task, checked === true)}
-      />
-
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start gap-1">
-          <Flag
-            aria-label={priority.label}
-            className={cn(
-              'mt-0.75 size-3 shrink-0',
-              task.priority === 'high'
-                ? 'text-destructive'
-                : task.priority === 'medium'
-                  ? 'text-amber-500'
-                  : 'text-muted-foreground/45',
-            )}
-            strokeWidth={2.4}
-            fill="currentColor"
+        <motion.div
+          layout="position"
+          initial={{ opacity: 0, y: 5 }}
+          animate={{ opacity: dragging ? 0.45 : 1, y: 0 }}
+          exit={{ opacity: 0, x: -6, transition: { duration: 0.12 } }}
+          transition={{
+            duration: 0.18,
+            layout: { type: 'spring', stiffness: 500, damping: 40 },
+          }}
+          className="group/card flex items-start gap-2 rounded-xl border border-border/70 bg-card p-2.5 transition-all hover:border-border hover:shadow-sm"
+        >
+          <Checkbox
+            checked={done}
+            aria-label={done ? `取消完成 ${task.title}` : `完成 ${task.title}`}
+            className="mt-0.5 size-4 shrink-0 rounded-full border-[1.5px] border-input/80 shadow-none"
+            onClick={(event) => event.stopPropagation()}
+            onCheckedChange={(checked) => onToggle(task, checked === true)}
           />
-          <p
-            className={cn(
-              'line-clamp-3 min-w-0 flex-1 text-[13px] leading-5',
-              done && 'text-muted-foreground line-through decoration-1',
-            )}
-          >
-            {task.title}
-          </p>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`移动 ${task.title}`}
-                className="-mt-1 -mr-1 size-6 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <MoreHorizontal className="size-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40">
-              <DropdownMenuItem onSelect={() => onToggle(task, !done)}>
-                {done ? '取消完成' : '标记完成'}
-              </DropdownMenuItem>
-              <DropdownMenuLabel>移动到</DropdownMenuLabel>
-              {COLUMNS.map((column) => (
-                <DropdownMenuItem
-                  key={column.status}
-                  disabled={column.status === task.status}
-                  onSelect={() => onMove(task, column.status)}
-                >
-                  {column.label}
-                </DropdownMenuItem>
-              ))}
-              <DropdownMenuItem
-                onSelect={() => {
-                  void copyToClipboard(taskMarkdownLink(task, workspaceId))
-                }}
-              >
-                <Link2 className="mr-1.5 size-3.5" />
-                复制 Markdown 链接
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
 
-        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-4 text-[10.5px] text-muted-foreground">
-          {task.dueDate !== null && (
-            <span
-              className={cn(
-                'inline-flex items-center gap-0.5 rounded px-1 py-px',
-                overdue ? 'bg-destructive/8 text-destructive' : 'bg-muted/60',
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start gap-1">
+              {task.pinned && (
+                <Pin
+                  aria-label="已置顶"
+                  className="mt-0.75 size-3 shrink-0 fill-primary/20 text-primary"
+                />
               )}
-            >
-              <CalendarDays className="size-3" />
-              {formatDueDate(task.dueDate)}
-            </span>
-          )}
-          {task.tags.slice(0, 2).map((tag) => {
-            const meta = tagMeta(tag)
-            return (
-              <Badge
-                key={tag}
-                variant="outline"
-                className="h-4.25 rounded-md border-border/80 px-1.5 text-[10px] font-normal text-muted-foreground"
+              <Flag
+                aria-label={priority.label}
+                className={cn(
+                  'mt-0.75 size-3 shrink-0',
+                  task.priority === 'high'
+                    ? 'text-destructive'
+                    : task.priority === 'medium'
+                      ? 'text-amber-500'
+                      : 'text-muted-foreground/45',
+                )}
+                strokeWidth={2.4}
+                fill="currentColor"
+              />
+              <p
+                className={cn(
+                  'line-clamp-3 min-w-0 flex-1 text-[13px] leading-5',
+                  done && 'text-muted-foreground line-through decoration-1',
+                )}
               >
-                {meta !== null ? `${meta.emoji} ${tag}` : tag}
-              </Badge>
-            )
-          })}
-        </div>
+                {task.title}
+              </p>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`移动 ${task.title}`}
+                    className="-mt-1 -mr-1 size-6 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <MoreHorizontal className="size-3.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40">
+                  <DropdownMenuItem onSelect={() => onToggle(task, !done)}>
+                    {done ? '取消完成' : '标记完成'}
+                  </DropdownMenuItem>
+                  <DropdownMenuLabel>移动到</DropdownMenuLabel>
+                  {COLUMNS.map((column) => (
+                    <DropdownMenuItem
+                      key={column.status}
+                      disabled={column.status === task.status}
+                      onSelect={() => onMove(task, column.status)}
+                    >
+                      {column.label}
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      void copyToClipboard(taskMarkdownLink(task, workspaceId))
+                    }}
+                  >
+                    <Link2 className="mr-1.5 size-3.5" />
+                    复制 Markdown 链接
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-4 text-[10.5px] text-muted-foreground">
+              {task.dueDate !== null && (
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-0.5 rounded px-1 py-px',
+                    overdue ? 'bg-destructive/8 text-destructive' : 'bg-muted/60',
+                  )}
+                >
+                  <CalendarDays className="size-3" />
+                  {formatDueDate(task.dueDate)}
+                </span>
+              )}
+              {task.tags.slice(0, 2).map((tag) => {
+                const meta = tagMeta(tag)
+                return (
+                  <Badge
+                    key={tag}
+                    variant="outline"
+                    className="h-4.25 rounded-md border-border/80 px-1.5 text-[10px] font-normal text-muted-foreground"
+                  >
+                    {meta !== null ? `${meta.emoji} ${tag}` : tag}
+                  </Badge>
+                )
+              })}
+            </div>
+          </div>
+        </motion.div>
       </div>
-      </motion.div>
-    </div>
+    </TaskContextMenu>
   )
 }
 

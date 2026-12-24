@@ -36,6 +36,8 @@ export interface Task {
   projectId: string | null
   dueDate: IsoDate | null
   tags: string[]
+  /** 是否置顶：置顶任务排在同一状态分组的最前，参照 Tiny-Todo 的 Pin to top。 */
+  pinned: boolean
   createdAt: string
   completedAt: string | null
 }
@@ -49,6 +51,7 @@ export interface TaskDraft {
   projectId?: string | null
   dueDate?: IsoDate | null
   tags?: string[]
+  pinned?: boolean
 }
 
 /** 局部更新任务的字段集合，未出现的字段保持不变。 */
@@ -61,6 +64,7 @@ export interface TaskPatch {
   projectId?: string | null
   dueDate?: IsoDate | null
   tags?: string[]
+  pinned?: boolean
 }
 
 /** 用草稿和当前时间构造一个完整任务；这是唯一允许创建 Task 字面量的地方。 */
@@ -75,6 +79,7 @@ export function makeTask(id: TaskId, draft: TaskDraft, now: Date = new Date()): 
     projectId: draft.projectId ?? null,
     dueDate: draft.dueDate ?? null,
     tags: draft.tags ?? [],
+    pinned: draft.pinned ?? false,
     createdAt: now.toISOString(),
     completedAt: null,
   }
@@ -98,7 +103,7 @@ export function applyTaskPatch(task: Task, patch: TaskPatch, now: Date = new Dat
 /** 把任意比较结果收敛为 fp-ts 的 Ordering（-1 / 0 / 1）。 */
 const toOrdering = (value: number): -1 | 0 | 1 => (value < 0 ? -1 : value > 0 ? 1 : 0)
 
-/** 任务的展示排序：未完成优先（进行中在前），其次按到期日升序（无日期靠后），最后按创建时间降序。 */
+/** 任务的展示排序：未完成优先（进行中在前），同状态内置顶优先，其次按到期日升序（无日期靠后），最后按创建时间降序。 */
 export const taskOrd: Ord.Ord<Task> = {
   equals: (a, b) => compareTaskOrder(a, b) === 0,
   compare: (a, b) => toOrdering(compareTaskOrder(a, b)),
@@ -114,6 +119,7 @@ const STATUS_RANK: Record<TaskStatus, number> = {
 /** 任务排序的核心比较函数。 */
 function compareTaskOrder(a: Task, b: Task): number {
   if (a.status !== b.status) return STATUS_RANK[a.status] - STATUS_RANK[b.status]
+  if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
 
   if (a.status === 'completed') {
     return (b.completedAt ?? '').localeCompare(a.completedAt ?? '')
@@ -134,7 +140,7 @@ export function sortTasks(tasks: readonly Task[]): Task[] {
 }
 
 /**
- * 兼容旧持久化数据：补齐 `priority` / `projectId`，非法优先级回退为 medium。
+ * 兼容旧持久化数据：补齐 `priority` / `projectId` / `pinned`，非法优先级回退为 medium。
  */
 export function normalizeTask(task: Task): Task {
   return {
@@ -143,6 +149,7 @@ export function normalizeTask(task: Task): Task {
       ? task.priority
       : 'medium',
     projectId: typeof task.projectId === 'string' ? task.projectId : null,
+    pinned: task.pinned === true,
   }
 }
 

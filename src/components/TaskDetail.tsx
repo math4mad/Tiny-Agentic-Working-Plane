@@ -14,6 +14,8 @@ import {
   Folder,
   Layers,
   Link2,
+  Pin,
+  PinOff,
   Trash2,
   X,
 } from 'lucide-react'
@@ -124,9 +126,24 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
         <span className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground/80 uppercase">
           任务详情
         </span>
-        <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="关闭详情">
-          <X className="size-4 text-muted-foreground" />
-        </Button>
+        <div className="flex items-center gap-0.5">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => update({ pinned: !task.pinned })}
+            aria-label={task.pinned ? '取消置顶' : '置顶'}
+            title={task.pinned ? '取消置顶' : '置顶'}
+          >
+            {task.pinned ? (
+              <PinOff className="size-4 text-primary" />
+            ) : (
+              <Pin className="size-4 text-muted-foreground" />
+            )}
+          </Button>
+          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="关闭详情">
+            <X className="size-4 text-muted-foreground" />
+          </Button>
+        </div>
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
