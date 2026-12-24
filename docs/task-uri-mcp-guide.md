@@ -15,6 +15,7 @@
 
 ```
 workingplane://workspace/<workspaceId>/task/<taskId>
+workingplane://workspace/<workspaceId>/task/<taskId>/<memo|submission|review>/<id>
 ```
 
 | 段 | 含义 | 示例 |
@@ -24,11 +25,14 @@ workingplane://workspace/<workspaceId>/task/<taskId>
 | `<workspaceId>` | 工作区 id，标识数据源 | `workspace-local` 或迁移后的 UUID |
 | `task` | 固定前缀 | — |
 | `<taskId>` | 任务 id（UUID 或 32 位 hex） | `5db947582decc33aeba55a44108ed774` |
+| `memo` / `submission` / `review` | 可选的协作环节 | `memo` |
+| `<id>` | 该环节记录的 id | `a1b2c3…` |
 
 完整示例：
 
 ```
 workingplane://workspace/workspace-local/task/5db947582decc33aeba55a44108ed774
+workingplane://workspace/workspace-local/task/5db947582decc33aeba55a44108ed774/memo/a1b2c3d4e5f6
 ```
 
 Markdown 形式：
@@ -66,6 +70,17 @@ taskMarkdownLink(task, 'workspace-local')
 // [Test domain problem](workingplane://workspace/workspace-local/task/5db947…)
 ```
 
+协作环节（备忘录 / 提交 / 评论）的 URI 由 `activityUri` 生成：
+
+```ts
+import { activityUri } from '@/domain/activity'
+
+activityUri('workspace-local', taskId, 'memo', memoId)
+// workingplane://workspace/workspace-local/task/<taskId>/memo/<memoId>
+```
+
+任务详情里每条备忘录、提交、评论与时间轴节点都带复制按钮，复制到的就是上面的环节 URI。
+
 界面上三个复制入口：
 
 | 入口 | 复制内容 | 实现 |
@@ -77,13 +92,18 @@ taskMarkdownLink(task, 'workspace-local')
 ### 1.4 解析
 
 ```ts
-parseTaskUri(uri: string): { workspaceId: string | null; taskId: string } | null
+parseTaskUri(uri: string): {
+  workspaceId: string | null
+  taskId: string
+  activity: { kind: 'memo' | 'submission' | 'review'; id: string } | null
+} | null
 ```
 
 | 输入 | 返回 |
 | --- | --- |
-| `workingplane://workspace/workspace-local/task/5db947…` | `{ workspaceId: 'workspace-local', taskId: '5db947…' }` |
-| `workingplane://task/9f1b1d6f…`（旧格式） | `{ workspaceId: null, taskId: '9f1b1d6f…' }` |
+| `workingplane://workspace/workspace-local/task/5db947…` | `{ workspaceId: 'workspace-local', taskId: '5db947…', activity: null }` |
+| `workingplane://workspace/workspace-local/task/5db947…/memo/a1b2c3` | `{ …, activity: { kind: 'memo', id: 'a1b2c3' } }` |
+| `workingplane://task/9f1b1d6f…`（旧格式） | `{ workspaceId: null, taskId: '9f1b1d6f…', activity: null }` |
 | `workingplane://workspace/workspace-local/task/`（缺 id） | `null` |
 | `workingplane://workspace/a/task/b?x=1` | `null` |
 | `https://example.com/task/abc` | `null` |
@@ -146,7 +166,7 @@ URI → taskId → get_task → task.projectId → workspace.projects 中的项�
   "name": "working-plane",
   "version": "0.1.0",
   "protocol": "2025-06-18",
-  "tools": 5
+  "tools": 8
 }
 ```
 
@@ -314,8 +334,48 @@ curl -s "$URL" \
 
 | 参数 | 必填 | 说明 |
 | --- | --- | --- |
-| `id` | 是 | 任务 id；任务不存在也视为成功 |
+| `id` | 是 | 任务 id；任务不存在也视为成功。同时清理该任务的协作记录与 Memo / Review 文件 |
 
+#### `list_activity`
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `id` | 是 | 任务 id，返回该任务的 `memos` / `submissions` / `reviews`（只有摘要，不含正文） |
+
+#### `record_submission`
+
+| 参数 | 必填 | 类型 / 取值 |
+| --- | --- | --- |
+| `id` | 是 | 任务 id |
+| `actorKind` | 否 | `agent`（默认）/ `human` |
+| `actorName` | 否 | 提交人名称，默认 `Agent` / `Human` |
+| `modelId` | 否 | 模型 id，例如 `claude-sonnet-4.5` |
+| `hash` | 否 | 提交 hash |
+| `machine` | 否 | 提交机器 |
+| `note` | 否 | 一句话说明 |
+
+时间由服务端写入；同一任务可多次调用，形成多轮提交记录。
+
+#### `add_review`
+
+| 参数 | 必填 | 类型 / 取值 |
+| --- | --- | --- |
+| `id` | 是 | 任务 id |
+| `body` | 是 | 评论正文，支持 Markdown |
+| `rating` | 否 | 1–5，默认 5 |
+| `kind` | 否 | `short`（默认，内联）/ `detail`（正文写入 `Review/<id>.md`） |
+| `actorKind` / `actorName` / `modelId` | 否 | 同 `record_submission` |
+
+示例：
+
+```bash
+curl -s "$URL" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":16,"method":"tools/call","params":{"name":"record_submission","arguments":{"id":"5db947…","modelId":"claude-sonnet-4.5","hash":"a1b2c3d","machine":"build-agent-01","note":"补全协作区"}}}'
+```
+
+> 协作记录的删除（`activity:delete`）只在页面提供，MCP 不开放删除工具，避免 Agent 误删证据链。
 ### 2.5 错误约定
 
 - JSON-RPC 层：`-32700` 解析失败、`-32600` 非法请求、`-32601` 未知方法。
@@ -421,8 +481,10 @@ curl -s "$URL" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/j
 | 工作区 | `localStorage` `working-plane.workspace.v1` | 同左 |
 
 - **MCP 只读写桌面后端的 `tasks.json`**，浏览器里的任务数据不会出现在 MCP 中。
+- 协作记录在桌面端存于 `task-activity.json` + `Memo/`、`Review/` 文件夹；浏览器预览整体落在 `working-plane.task-activity.v1`。
 - `workspaceId` 首次加载时自动生成并落盘；旧快照会补 UUID，种子工作区固定为 `workspace-local`。
 - 当前缺口：
   - 没有 `resolve_task_uri` 工具（Agent 必须自己拆 URI 字符串）。
   - 没有项目 / Area 工具，`projectId` 只能作为外键传递。
+  - MCP 只能写提交与评论，不能删除协作记录（删除仅在页面提供）。
   - `workingplane://` 未注册为系统协议，也没有 `/tasks/<id>` 路由。

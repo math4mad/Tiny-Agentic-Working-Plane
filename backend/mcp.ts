@@ -6,7 +6,9 @@ import type {
   TaskPriority,
   TaskStatus,
 } from '../src/domain/task'
+import type { Actor } from '../src/domain/activity'
 import { VIEW_IDS, type ViewId } from '../src/domain/views'
+import { createReview, createSubmission, listActivity } from './activity'
 import { createTask, deleteTask, getTask, listTasks, updateTask } from './tasks'
 
 /**
@@ -155,6 +157,64 @@ export const MCP_TOOLS: McpTool[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'list_activity',
+    description: '读取任务的协作记录：备忘录、提交与评论（只有摘要，不含正文）。',
+    inputSchema: {
+      type: 'object',
+      properties: { id: { type: 'string', description: '任务 id' } },
+      required: ['id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'record_submission',
+    description: '记录一次提交：默认 Agent，可标注模型 id、提交 hash、机器与说明。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '任务 id' },
+        actorKind: {
+          type: 'string',
+          enum: ['agent', 'human'],
+          description: '提交人类型，默认 agent',
+        },
+        actorName: { type: 'string', description: '提交人名称，默认 Agent / Human' },
+        modelId: { type: 'string', description: '模型 id（Agent 提交时填写）' },
+        hash: { type: 'string', description: '提交 hash' },
+        machine: { type: 'string', description: '提交机器' },
+        note: { type: 'string', description: '一句话说明' },
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'add_review',
+    description: '给任务添加评论：评分 1–5；kind=detail 时正文写入 Review 文件夹。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '任务 id' },
+        body: { type: 'string', description: '评论正文（支持 Markdown）' },
+        rating: { type: 'number', description: '1–5 分，默认 5' },
+        kind: {
+          type: 'string',
+          enum: ['short', 'detail'],
+          description: 'short = 内联简短评论，detail = 写入文件的长评论',
+        },
+        actorKind: {
+          type: 'string',
+          enum: ['agent', 'human'],
+          description: '评论人类型，默认 agent',
+        },
+        actorName: { type: 'string', description: '评论人名称' },
+        modelId: { type: 'string', description: '模型 id（Agent 评论时填写）' },
+      },
+      required: ['id', 'body'],
+      additionalProperties: false,
+    },
+  },
 ]
 
 /** 工具返回的统一结构（文本 + 结构化内容）。 */
@@ -225,6 +285,22 @@ function patchFrom(args: Record<string, Json>): TaskPatch {
   return patch
 }
 
+/** 读取数字参数。 */
+function numberArg(args: Record<string, Json>, key: string): number | undefined {
+  const value = args[key]
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+/** 把提交人参数装配为 Actor。 */
+function actorFrom(args: Record<string, Json>): Actor {
+  const kind = stringArg(args, 'actorKind') === 'human' ? 'human' : 'agent'
+  return {
+    kind,
+    name: stringArg(args, 'actorName') ?? (kind === 'agent' ? 'Agent' : 'Human'),
+    modelId: stringArg(args, 'modelId') ?? null,
+  }
+}
+
 /** 执行一个工具调用。 */
 async function callTool(name: string, rawArgs: Json): Promise<Json> {
   const args = (typeof rawArgs === 'object' && rawArgs !== null && !Array.isArray(rawArgs)
@@ -262,6 +338,37 @@ async function callTool(name: string, rawArgs: Json): Promise<Json> {
       if (!id) throw new Error('缺少 id')
       await deleteTask(id)
       return toolResult({ ok: true })
+    }
+    case 'list_activity': {
+      const id = stringArg(args, 'id')
+      if (!id) throw new Error('缺少 id')
+      return toolResult({ activity: await listActivity(id) })
+    }
+    case 'record_submission': {
+      const id = stringArg(args, 'id')
+      if (!id) throw new Error('缺少 id')
+      const submission = await createSubmission({
+        taskId: id,
+        actor: actorFrom(args),
+        hash: stringArg(args, 'hash') ?? '',
+        machine: stringArg(args, 'machine') ?? '',
+        note: stringArg(args, 'note') ?? '',
+      })
+      return toolResult({ submission })
+    }
+    case 'add_review': {
+      const id = stringArg(args, 'id')
+      if (!id) throw new Error('缺少 id')
+      const body = stringArg(args, 'body')
+      if (body === undefined || body.trim().length === 0) throw new Error('缺少 body')
+      const review = await createReview({
+        taskId: id,
+        body,
+        rating: numberArg(args, 'rating') ?? 5,
+        kind: stringArg(args, 'kind') === 'detail' ? 'detail' : 'short',
+        actor: actorFrom(args),
+      })
+      return toolResult({ review })
     }
     default:
       throw new Error(`未知工具：${name}`)
@@ -305,7 +412,7 @@ export function createMcpServer(options: McpServerOptions): { start(): Promise<M
           capabilities: { tools: {} },
           serverInfo: { name: SERVER_NAME, title: 'Working Plane', version: options.version },
           instructions:
-            'Working Plane 任务服务：用 list_tasks 读取任务，create_task/update_task/delete_task 写回。',
+            'Working Plane 任务服务：用 list_tasks 读取任务，create_task/update_task/delete_task 写回；用 list_activity 读取协作记录，record_submission/add_review 回填提交与评论。',
         })
       case 'notifications/initialized':
         return null

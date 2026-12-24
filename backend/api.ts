@@ -1,4 +1,20 @@
 import type {
+  ActivityBodyInput,
+  ActivityBodyResult,
+  ActivityDeleteInput,
+  ActivityDeleteResult,
+  ActivityListInput,
+  ActivityListResult,
+  MemoCreateInput,
+  MemoResult,
+  MemoUpdateInput,
+  ReviewCreateInput,
+  ReviewResult,
+  SubmissionCreateInput,
+  SubmissionResult,
+} from '../src/shared/activityApi'
+import { ACTIVITY_API } from '../src/shared/activityApi'
+import type {
   TaskCreateInput,
   TaskDeleteInput,
   TaskDeleteResult,
@@ -8,13 +24,16 @@ import type {
   TaskUpdateInput,
 } from '../src/shared/taskApi'
 import { TASK_API } from '../src/shared/taskApi'
+import type { Actor } from '../src/domain/activity'
+import * as activityService from './activity'
 import { mcpStatus } from './mcpService'
 import * as taskService from './tasks'
 
 /**
  * 后端 API 处理器表（页面通过 `tiny.api.call(name, payload)` 调用）。
  *
- * 这里只做参数形状检查，领域规则全部交给 `./tasks`，保证页面与 MCP 行为一致。
+ * 这里只做参数形状检查，领域规则全部交给 `./tasks` 与 `./activity`，
+ * 保证页面与 MCP 行为一致。
  */
 
 /** 把未知 payload 断言为对象。 */
@@ -27,6 +46,22 @@ function asRecord(value: unknown): Record<string, unknown> {
 function requireString(value: unknown, label: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) throw new Error(`缺少 ${label}`)
   return value
+}
+
+/** 读取可空字符串。 */
+function optionalString(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+/** 读取参与者；缺省为 Agent。 */
+function requireActor(value: unknown): Actor {
+  if (typeof value !== 'object' || value === null) return { kind: 'agent', name: 'Agent', modelId: null }
+  const record = value as Record<string, unknown>
+  return {
+    kind: record.kind === 'human' ? 'human' : 'agent',
+    name: requireString(record.name, '提交人'),
+    modelId: typeof record.modelId === 'string' ? record.modelId : null,
+  }
 }
 
 export const api: Record<string, TinyApiHandler> = {
@@ -48,7 +83,84 @@ export const api: Record<string, TinyApiHandler> = {
 
   [TASK_API.remove]: async (payload): Promise<TaskDeleteResult> => {
     const input = asRecord(payload) as unknown as TaskDeleteInput
-    await taskService.deleteTask(requireString(input.id, '任务 id'))
+    const id = requireString(input.id, '任务 id')
+    await taskService.deleteTask(id)
+    // 任务删除后联动清理协作记录与 Memo / Review 文件。
+    await activityService.deleteActivityForTask(id)
+    return { ok: true }
+  },
+
+  [ACTIVITY_API.list]: async (payload): Promise<ActivityListResult> => {
+    const input = asRecord(payload) as unknown as ActivityListInput
+    return { activity: await activityService.listActivity(requireString(input.taskId, '任务 id')) }
+  },
+
+  [ACTIVITY_API.memoCreate]: async (payload): Promise<MemoResult> => {
+    const input = asRecord(payload) as unknown as MemoCreateInput
+    return {
+      memo: await activityService.createMemo({
+        taskId: requireString(input.taskId, '任务 id'),
+        title: requireString(input.title, '备忘录标题'),
+        body: requireString(input.body, '备忘录内容'),
+        actor: requireActor(input.actor),
+      }),
+    }
+  },
+
+  [ACTIVITY_API.memoUpdate]: async (payload): Promise<MemoResult> => {
+    const input = asRecord(payload) as unknown as MemoUpdateInput
+    return {
+      memo: await activityService.updateMemo({
+        id: requireString(input.id, '备忘录 id'),
+        title: requireString(input.title, '备忘录标题'),
+        body: requireString(input.body, '备忘录内容'),
+      }),
+    }
+  },
+
+  [ACTIVITY_API.memoRead]: async (payload): Promise<ActivityBodyResult> => {
+    const input = asRecord(payload) as unknown as ActivityBodyInput
+    return { body: await activityService.readMemoBody(requireString(input.id, '备忘录 id')) }
+  },
+
+  [ACTIVITY_API.submissionCreate]: async (payload): Promise<SubmissionResult> => {
+    const input = asRecord(payload) as unknown as SubmissionCreateInput
+    return {
+      submission: await activityService.createSubmission({
+        taskId: requireString(input.taskId, '任务 id'),
+        actor: requireActor(input.actor),
+        hash: optionalString(input.hash),
+        machine: optionalString(input.machine),
+        note: optionalString(input.note),
+      }),
+    }
+  },
+
+  [ACTIVITY_API.reviewCreate]: async (payload): Promise<ReviewResult> => {
+    const input = asRecord(payload) as unknown as ReviewCreateInput
+    return {
+      review: await activityService.createReview({
+        taskId: requireString(input.taskId, '任务 id'),
+        body: requireString(input.body, '评论内容'),
+        kind: input.kind === 'detail' ? 'detail' : 'short',
+        rating: typeof input.rating === 'number' ? input.rating : 5,
+        actor: requireActor(input.actor),
+      }),
+    }
+  },
+
+  [ACTIVITY_API.reviewRead]: async (payload): Promise<ActivityBodyResult> => {
+    const input = asRecord(payload) as unknown as ActivityBodyInput
+    return { body: await activityService.readReviewBody(requireString(input.id, '评论 id')) }
+  },
+
+  [ACTIVITY_API.remove]: async (payload): Promise<ActivityDeleteResult> => {
+    const input = asRecord(payload) as unknown as ActivityDeleteInput
+    const kind = input.kind
+    if (kind !== 'memo' && kind !== 'submission' && kind !== 'review') {
+      throw new Error('缺少记录类型')
+    }
+    await activityService.deleteActivity(kind, requireString(input.id, '记录 id'))
     return { ok: true }
   },
 

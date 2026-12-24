@@ -110,7 +110,7 @@ check('tasks:list 支持视图过滤', viewLogbook.tasks.length === 1)
 const status = await backend.api['mcp:status']({}, app)
 check('MCP 已启动', status.running === true, { url: status.url, port: status.port })
 check('MCP 生成 token', typeof status.token === 'string' && status.token.length > 0)
-check('MCP 暴露 5 个工具', status.tools.total === 5)
+check('MCP 暴露 8 个工具', status.tools.total === 8)
 
 const descriptorPath = path.join(state, 'data', 'mcp.json')
 check('写入 mcp.json 描述文件', existsSync(descriptorPath))
@@ -158,7 +158,7 @@ check(
 check('initialize 带 session 头', Boolean(initialized.response.headers.get('mcp-session-id')))
 
 const tools = await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
-check('tools/list 返回全部工具', tools.body.result?.tools?.length === 5)
+check('tools/list 返回全部工具', tools.body.result?.tools?.length === 8)
 
 const listCall = await rpc({
   jsonrpc: '2.0',
@@ -207,8 +207,175 @@ check('MCP 写入对页面 API 可见', afterDelete.tasks.length === 1)
 const onDisk = JSON.parse(readFileSync(path.join(state, 'data', 'tasks.json'), 'utf8'))
 check('tasks.json 与 API 状态一致', onDisk.length === 1 && onDisk[0].status === 'completed')
 
+// —— 协作记录：备忘录 / 提交 / 评论 ——
+check(
+  'api 暴露协作记录处理器',
+  [
+    'activity:list',
+    'activity:memo:create',
+    'activity:memo:update',
+    'activity:memo:read',
+    'activity:submission:create',
+    'activity:review:create',
+    'activity:review:read',
+  ].every((name) => typeof backend.api[name] === 'function'),
+)
+
+const memoCreated = await backend.api['activity:memo:create'](
+  {
+    taskId: created.task.id,
+    title: '实现笔记',
+    body: '# 方案\n- 用文件保存正文',
+    actor: { kind: 'human', name: 'Lola', modelId: null },
+  },
+  app,
+)
+check('activity:memo:create 返回摘要', memoCreated.memo?.summary.includes('方案'))
+check(
+  '备忘录正文写入 Memo 文件夹',
+  existsSync(path.join(state, 'data', 'Memo', `${memoCreated.memo.id}.md`)),
+)
+
+const memoBody = await backend.api['activity:memo:read']({ id: memoCreated.memo.id }, app)
+check('activity:memo:read 读取正文', memoBody.body.includes('用文件保存正文'))
+
+const memoUpdated = await backend.api['activity:memo:update'](
+  { id: memoCreated.memo.id, title: '实现笔记 v2', body: '# 方案\n- 改为索引 + 文件' },
+  app,
+)
+check(
+  'activity:memo:update 更新标题与摘要',
+  memoUpdated.memo.title === '实现笔记 v2' && memoUpdated.memo.summary.includes('索引'),
+)
+
+const submission = await backend.api['activity:submission:create'](
+  {
+    taskId: created.task.id,
+    actor: { kind: 'agent', name: 'Claude', modelId: 'claude-sonnet-4.5' },
+    hash: 'abc123',
+    machine: 'build-01',
+    note: '完成',
+  },
+  app,
+)
+check('activity:submission:create 记录提交人', submission.submission?.actor?.modelId === 'claude-sonnet-4.5')
+
+const review = await backend.api['activity:review:create'](
+  {
+    taskId: created.task.id,
+    body: '## 评审\n通过',
+    kind: 'detail',
+    rating: 5,
+    actor: { kind: 'agent', name: 'Claude', modelId: null },
+  },
+  app,
+)
+check(
+  '详细评论写入 Review 文件夹',
+  existsSync(path.join(state, 'data', 'Review', `${review.review.id}.md`)),
+)
+
+const reviewBody = await backend.api['activity:review:read']({ id: review.review.id }, app)
+check('activity:review:read 读回评论正文', reviewBody.body.includes('通过'))
+
+const activity = await backend.api['activity:list']({ taskId: created.task.id }, app)
+check(
+  'activity:list 汇总三类记录',
+  activity.activity.memos.length === 1 &&
+    activity.activity.submissions.length === 1 &&
+    activity.activity.reviews.length === 1,
+)
+check('activity:list 不返回正文', activity.activity.memos[0]?.body === undefined)
+
 const statusAfterCalls = await backend.api['mcp:status']({}, app)
 check('mcp:status 统计调用次数', statusAfterCalls.calls >= 4, statusAfterCalls.calls)
+
+// —— MCP 协作记录工具 ——
+const activityListCall = await rpc({
+  jsonrpc: '2.0',
+  id: 8,
+  method: 'tools/call',
+  params: { name: 'list_activity', arguments: { id: created.task.id } },
+})
+check(
+  'list_activity 返回三类记录',
+  activityListCall.body.result?.structuredContent?.activity?.memos?.length === 1 &&
+    activityListCall.body.result?.structuredContent?.activity?.submissions?.length === 1,
+)
+
+const mcpSubmission = await rpc({
+  jsonrpc: '2.0',
+  id: 9,
+  method: 'tools/call',
+  params: {
+    name: 'record_submission',
+    arguments: {
+      id: created.task.id,
+      actorName: 'Agent',
+      modelId: 'claude-sonnet-4.5',
+      hash: 'mcp001',
+      machine: 'mcp-runner',
+      note: '来自 MCP',
+    },
+  },
+})
+const mcpSubmissionRecord = mcpSubmission.body.result?.structuredContent?.submission
+check(
+  'record_submission 记录提交',
+  mcpSubmissionRecord?.hash === 'mcp001' && mcpSubmissionRecord?.actor?.modelId === 'claude-sonnet-4.5',
+)
+
+const mcpReview = await rpc({
+  jsonrpc: '2.0',
+  id: 10,
+  method: 'tools/call',
+  params: {
+    name: 'add_review',
+    arguments: {
+      id: created.task.id,
+      body: '## MCP 评审\n通过',
+      kind: 'detail',
+      rating: 4,
+      actorName: 'Reviewer',
+    },
+  },
+})
+const mcpReviewRecord = mcpReview.body.result?.structuredContent?.review
+check(
+  'add_review 写详细评论文件',
+  mcpReviewRecord?.kind === 'detail' &&
+    existsSync(path.join(state, 'data', 'Review', `${mcpReviewRecord.id}.md`)),
+)
+
+// —— 删除记录与任务联动清理 ——
+const deletedMemo = await backend.api['activity:delete'](
+  { kind: 'memo', id: memoCreated.memo.id },
+  app,
+)
+check('activity:delete 删除备忘录', deletedMemo.ok === true)
+check(
+  '删除备忘录同时移除正文文件',
+  !existsSync(path.join(state, 'data', 'Memo', `${memoCreated.memo.id}.md`)),
+)
+
+const deletedReview = await backend.api['activity:delete'](
+  { kind: 'review', id: mcpReviewRecord.id },
+  app,
+)
+check('activity:delete 删除评论', deletedReview.ok === true)
+check(
+  '删除评论同时移除正文文件',
+  !existsSync(path.join(state, 'data', 'Review', `${mcpReviewRecord.id}.md`)),
+)
+
+await backend.api['tasks:delete']({ id: created.task.id }, app)
+const afterTaskDelete = await backend.api['activity:list']({ taskId: created.task.id }, app)
+check(
+  '删除任务联动清理协作记录',
+  afterTaskDelete.activity.memos.length === 0 &&
+    afterTaskDelete.activity.submissions.length === 0 &&
+    afterTaskDelete.activity.reviews.length === 0,
+)
 
 await backend.onQuit(app)
 console.log(failed ? `BACKEND SMOKE FAILED (${failed})` : 'BACKEND SMOKE OK')

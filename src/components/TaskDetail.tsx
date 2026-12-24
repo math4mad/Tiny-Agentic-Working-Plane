@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { TaskActivityPanel } from '@/components/activity/TaskActivityPanel'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -118,7 +119,7 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
     'flex h-8 min-w-0 flex-1 items-center justify-end gap-1 rounded-md px-1 text-[12.5px] text-foreground/90 transition-colors hover:bg-accent/60 hover:text-foreground'
 
   return (
-    <aside className="flex w-90 shrink-0 flex-col border-l border-border bg-card">
+    <aside className="flex w-105 shrink-0 flex-col border-l border-border bg-card">
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-border/70 pr-2 pl-4">
         <span className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground/80 uppercase">
           任务详情
@@ -326,6 +327,8 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
               ))}
             </div>
           )}
+
+          <TaskActivityPanel task={task} workspaceId={workspaceId} />
 
           <div className="mt-4 min-w-0 overflow-hidden rounded-lg bg-muted/45 p-2.5">
             <p className="text-[10.5px] font-medium tracking-widest text-muted-foreground/80 uppercase">
