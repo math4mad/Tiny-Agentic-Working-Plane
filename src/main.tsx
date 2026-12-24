@@ -5,6 +5,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { RouterProvider } from '@tanstack/react-router'
+import { MotionConfig } from 'motion/react'
 import { store } from '@/store'
 import { router } from '@/router'
 import './index.css'
@@ -14,8 +15,11 @@ import './index.css'
  */
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Provider store={store}>
-      <RouterProvider router={router} />
-    </Provider>
+    {/* 遵循系统「减弱动态效果」偏好；动画组件统一走 motion/react。 */}
+    <MotionConfig reducedMotion="user">
+      <Provider store={store}>
+        <RouterProvider router={router} />
+      </Provider>
+    </MotionConfig>
   </StrictMode>,
 )

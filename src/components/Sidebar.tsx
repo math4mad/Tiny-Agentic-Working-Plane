@@ -3,6 +3,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import { motion } from 'motion/react'
 import {
   CalendarDays,
   CheckCircle2,
@@ -50,41 +51,68 @@ export const VIEW_ICON_CLASS: Record<ViewId, string> = {
   logbook: 'text-list-logbook',
 }
 
-/** 单个导航项：路由高亮由 TanStack Router 的 active 状态驱动。 */
-function SidebarLink({ view, count }: { view: ViewId; count: number }) {
+/** 悬停滑动指示器的弹簧参数（参照 Tiny-Todo 的 sidebar-active）。 */
+const SIDEBAR_SPRING = { type: 'spring', stiffness: 520, damping: 38 } as const
+
+/** 单个导航项：高亮背景用共享 layoutId 在选项之间滑动。 */
+function SidebarLink({
+  view,
+  count,
+  active,
+}: {
+  view: ViewId
+  count: number
+  active: boolean
+}) {
   const Icon = VIEW_ICONS[view]
   return (
     <Link
       to="/$view"
       params={{ view }}
       search={{}}
-      className="flex h-8 items-center gap-2.5 rounded-[7px] px-2.5 text-[13.5px] text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+      className="relative flex h-8 items-center gap-2.5 rounded-[7px] px-2.5 text-[13.5px] text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
     >
-      <Icon className={cn('size-4 shrink-0', VIEW_ICON_CLASS[view])} strokeWidth={2.2} />
-      <span className="truncate">{VIEW_META[view].label}</span>
+      {active && (
+        <motion.span
+          layoutId="sidebar-active"
+          className="absolute inset-0 rounded-[7px] bg-sidebar-accent"
+          transition={SIDEBAR_SPRING}
+        />
+      )}
+      <Icon className={cn('relative size-4 shrink-0', VIEW_ICON_CLASS[view])} strokeWidth={2.2} />
+      <span className="relative truncate">{VIEW_META[view].label}</span>
       {count > 0 &&
         (view === 'today' ? (
-          <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-flag px-1 text-[10px] font-semibold text-white tabular-nums">
+          <span className="relative ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-flag px-1 text-[10px] font-semibold text-white tabular-nums">
             {count}
           </span>
         ) : (
-          <span className="ml-auto text-[11px] text-muted-foreground tabular-nums">{count}</span>
+          <span className="relative ml-auto text-[11px] text-muted-foreground tabular-nums">
+            {count}
+          </span>
         ))}
     </Link>
   )
 }
 
 /** 项目入口。 */
-function ProjectLink({ project }: { project: Project }) {
+function ProjectLink({ project, active }: { project: Project; active: boolean }) {
   return (
     <Link
       to="/projects/$projectId"
       params={{ projectId: project.id }}
       search={{}}
-      className="flex h-7 items-center gap-2 rounded-[7px] px-2.5 text-[12.5px] text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+      className="relative flex h-7 items-center gap-2 rounded-[7px] px-2.5 text-[12.5px] text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
     >
-      <Folder className="size-3.5 shrink-0 text-muted-foreground/80" strokeWidth={2.2} />
-      <span className="truncate">{project.name}</span>
+      {active && (
+        <motion.span
+          layoutId="sidebar-active"
+          className="absolute inset-0 rounded-[7px] bg-sidebar-accent"
+          transition={SIDEBAR_SPRING}
+        />
+      )}
+      <Folder className="relative size-3.5 shrink-0 text-muted-foreground/80" strokeWidth={2.2} />
+      <span className="relative truncate">{project.name}</span>
     </Link>
   )
 }
@@ -111,15 +139,24 @@ function TagLink({
       params={{ view }}
       search={{ tag: name }}
       className={cn(
-        'flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground',
-        active && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
+        'relative flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground',
+        active && 'font-medium text-sidebar-accent-foreground',
       )}
     >
-      <span className={cn('size-1.5 shrink-0 rounded-full', dotClass)} />
-      <span className="w-5 shrink-0 text-center text-[13px] leading-none">{emoji}</span>
-      <span className="truncate">{name}</span>
+      {active && (
+        <motion.span
+          layoutId="sidebar-tag-active"
+          className="absolute inset-0 rounded-[7px] bg-sidebar-accent"
+          transition={SIDEBAR_SPRING}
+        />
+      )}
+      <span className={cn('relative size-1.5 shrink-0 rounded-full', dotClass)} />
+      <span className="relative w-5 shrink-0 text-center text-[13px] leading-none">{emoji}</span>
+      <span className="relative truncate">{name}</span>
       {count > 0 && (
-        <span className="ml-auto text-[10.5px] text-muted-foreground tabular-nums">{count}</span>
+        <span className="relative ml-auto text-[10.5px] text-muted-foreground tabular-nums">
+          {count}
+        </span>
       )}
     </Link>
   )
@@ -138,8 +175,11 @@ export function Sidebar() {
   const activeTag = useRouterState(
     { select: (state) => (state.location.search as { tag?: string }).tag ?? null },
   )
-  const rawView = pathname.startsWith('/projects') ? '' : pathname.slice(1)
-  const currentView: ViewId = isViewId(rawView) ? rawView : 'today'
+  const isProjectRoute = pathname.startsWith('/projects')
+  const rawView = isProjectRoute ? '' : pathname.slice(1)
+  const activeView: ViewId | null = isViewId(rawView) ? rawView : null
+  const currentView: ViewId = activeView ?? 'today'
+  const normalizedPath = pathname.replace(/\/+$/, '')
 
   /** 默认标签 + 任务里出现的自定义标签，附未完成计数。 */
   const tagRows = useMemo(() => {
@@ -188,7 +228,12 @@ export function Sidebar() {
       <ScrollArea className="min-h-0 flex-1 px-2">
         <nav className="flex flex-col gap-px pb-2">
           {VIEW_IDS.map((view) => (
-            <SidebarLink key={view} view={view} count={counts[view]} />
+            <SidebarLink
+              key={view}
+              view={view}
+              count={counts[view]}
+              active={activeView === view}
+            />
           ))}
         </nav>
 
@@ -229,7 +274,13 @@ export function Sidebar() {
                 {areaProjects.length === 0 ? (
                   <p className="px-2.5 pb-1 text-[11px] text-muted-foreground/40">暂无项目</p>
                 ) : (
-                  areaProjects.map((project) => <ProjectLink key={project.id} project={project} />)
+                  areaProjects.map((project) => (
+                    <ProjectLink
+                      key={project.id}
+                      project={project}
+                      active={normalizedPath === `/projects/${project.id}`}
+                    />
+                  ))
                 )}
               </div>
             )
@@ -239,7 +290,11 @@ export function Sidebar() {
             <div className="mb-1">
               <p className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground/80">未分组</p>
               {ungrouped.map((project) => (
-                <ProjectLink key={project.id} project={project} />
+                <ProjectLink
+                  key={project.id}
+                  project={project}
+                  active={normalizedPath === `/projects/${project.id}`}
+                />
               ))}
             </div>
           )}
