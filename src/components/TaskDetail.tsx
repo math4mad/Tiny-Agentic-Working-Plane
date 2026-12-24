@@ -10,22 +10,27 @@ import {
   Check,
   ChevronDown,
   CircleDot,
+  Copy,
   Flag,
   Folder,
   Layers,
   Link2,
   Pin,
   PinOff,
+  Tags,
   Trash2,
   X,
 } from 'lucide-react'
 import { TaskActivityPanel } from '@/components/activity/TaskActivityPanel'
-import { TaskTags } from '@/components/TaskTags'
+import { TaskNotesField } from '@/components/task-detail/TaskNotesField'
+import { TaskPriorityField } from '@/components/task-detail/TaskPriorityField'
+import { TaskTagsField } from '@/components/task-detail/TaskTagsField'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -33,16 +38,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Textarea } from '@/components/ui/textarea'
 import { useT } from '@/i18n'
-import type {
-  Task,
-  TaskBucket,
-  TaskPatch,
-  TaskPriority,
-  TaskStatus,
-} from '@/domain/task'
-import { TASK_PRIORITIES } from '@/domain/task'
+import type { Task, TaskBucket, TaskPatch, TaskStatus } from '@/domain/task'
 import { VIEW_META } from '@/domain/views'
 import { PRIORITY_META, STATUS_META } from '@/lib/taskMeta'
 import { copyToClipboard, taskMarkdownLink, taskUri } from '@/lib/taskLink'
@@ -64,7 +61,7 @@ const BUCKETS: TaskBucket[] = ['inbox', 'today', 'anytime', 'someday']
 function FieldLabel({ icon: Icon, children }: { icon: typeof Flag; children: string }) {
   const { tText } = useT()
   return (
-    <span className="flex w-14 shrink-0 items-center gap-1.5 text-[12px] text-muted-foreground">
+    <span className="flex w-[4.5rem] shrink-0 items-center gap-1.5 text-[12px] whitespace-nowrap text-muted-foreground">
       <Icon className="size-3.5 text-muted-foreground/70" />
       {tText(children)}
     </span>
@@ -155,26 +152,58 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
             <Checkbox
               checked={completed}
               aria-label={completed ? t('标记为未完成') : t('标记为已完成')}
+              style={
+                !completed ? { borderColor: PRIORITY_META[task.priority].color } : undefined
+              }
               className="mt-2 size-4.5 rounded-full border-[1.5px] border-input/80 shadow-none"
               onCheckedChange={(checked) =>
                 update({ status: checked === true ? 'completed' : 'open' })
               }
             />
             <div className="min-w-0 flex-1">
-              <Input
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                onBlur={commitTitle}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') event.currentTarget.blur()
-                  if (event.key === 'Escape') {
-                    setTitle(task.title)
-                    event.currentTarget.blur()
-                  }
-                }}
-                aria-label={t('任务标题')}
-                className="h-9 border-transparent bg-transparent px-1 text-[17px] font-medium shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
-              />
+              <div className="flex items-center gap-1">
+                <Input
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  onBlur={commitTitle}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                    if (event.key === 'Escape') {
+                      setTitle(task.title)
+                      event.currentTarget.blur()
+                    }
+                  }}
+                  aria-label={t('任务标题')}
+                  className="h-9 min-w-0 flex-1 border-transparent bg-transparent px-1 text-[17px] font-medium shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
+                />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="shrink-0 text-muted-foreground"
+                      aria-label={t('复制链接')}
+                      title={t('复制链接')}
+                    >
+                      {copied !== null ? (
+                        <Check className="size-3.5 text-emerald-600" />
+                      ) : (
+                        <Link2 className="size-3.5" />
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuItem onSelect={() => copy('markdown')}>
+                      <Link2 className="size-3.5" />
+                      {t('复制为链接（标题+链接）')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => copy('uri')}>
+                      <Copy className="size-3.5" />
+                      {t('复制链接')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
               <p className="px-1 text-[11.5px] text-muted-foreground">
                 {project?.name ?? t('无项目')} · {tText(VIEW_META[task.bucket].label)}
               </p>
@@ -259,35 +288,10 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
 
             <div className="flex h-9 items-center gap-2 px-2.5">
               <FieldLabel icon={Flag}>{t('优先级')}</FieldLabel>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" className={triggerClass}>
-                    <span className="flex items-center gap-1.5">
-                      <span
-                        className={cn(
-                          'size-1.5 rounded-full',
-                          PRIORITY_META[task.priority].dotClass,
-                        )}
-                      />
-                      {tText(PRIORITY_META[task.priority].label)}
-                    </span>
-                    <ChevronDown className="size-3.5 text-muted-foreground/60" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44">
-                  <DropdownMenuLabel>{t('优先级')}</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
-                    value={task.priority}
-                    onValueChange={(value) => update({ priority: value as TaskPriority })}
-                  >
-                    {TASK_PRIORITIES.map((priority) => (
-                      <DropdownMenuRadioItem key={priority} value={priority}>
-                        {tText(PRIORITY_META[priority].label)}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <TaskPriorityField
+                value={task.priority}
+                onChange={(priority) => update({ priority })}
+              />
             </div>
 
             <div className="flex h-9 items-center gap-2 px-2.5">
@@ -317,57 +321,16 @@ export function TaskDetail({ task, onClose }: TaskDetailProps) {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          </div>
 
-          <div className="mt-5 flex flex-col gap-1.5">
-            <span className="text-[10.5px] font-medium tracking-widest text-muted-foreground/80 uppercase">
-              {t('备注')}
-            </span>
-            <Textarea
-              id="task-notes"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              onBlur={commitNotes}
-              placeholder={t('补充上下文、验收标准或写回证据…')}
-              aria-label={t('备注')}
-              className="min-h-24 resize-none border-0 bg-transparent px-0 py-0 text-[13px] leading-5 shadow-none focus-visible:ring-0 dark:bg-transparent"
-            />
-          </div>
-
-          <div className="mt-2 flex flex-col gap-1">
-            <span className="px-0.5 text-[10.5px] text-muted-foreground/70">{t('标签')}</span>
-            <TaskTags task={task} />
-          </div>
-
-          <TaskActivityPanel task={task} workspaceId={workspaceId} />
-
-          <div className="mt-4 min-w-0 overflow-hidden rounded-lg bg-muted/45 p-2.5">
-            <p className="text-[10.5px] font-medium tracking-widest text-muted-foreground/80 uppercase">
-              {t('任务链接')}
-            </p>
-            <code className="mt-1 block w-full font-mono text-[10.5px] break-all text-muted-foreground">
-              {taskUri(workspaceId, task.id)}
-            </code>
-            <div className="mt-1.5 flex items-center gap-1">
-              <Button variant="ghost" size="xs" className="gap-1" onClick={() => copy('uri')}>
-                {copied === 'uri' ? <Check className="size-3" /> : <Link2 className="size-3" />}
-                {t('复制 URI')}
-              </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                className="gap-1"
-                onClick={() => copy('markdown')}
-              >
-                {copied === 'markdown' ? (
-                  <Check className="size-3" />
-                ) : (
-                  <Link2 className="size-3" />
-                )}
-                {t('复制 Markdown')}
-              </Button>
+            <div className="flex min-h-9 items-center gap-2 px-2.5 py-1">
+              <FieldLabel icon={Tags}>{t('标签')}</FieldLabel>
+              <TaskTagsField tags={task.tags} onChange={(tags) => update({ tags })} />
             </div>
           </div>
+
+          <TaskNotesField value={notes} onChange={setNotes} onBlur={commitNotes} />
+
+          <TaskActivityPanel task={task} workspaceId={workspaceId} />
         </div>
       </ScrollArea>
 

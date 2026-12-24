@@ -60,6 +60,7 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
               ? t('取消完成 {{title}}', { title: task.title })
               : t('完成 {{title}}', { title: task.title })
           }
+          style={!completed ? { borderColor: priority.color } : undefined}
           className="mt-0.75 size-4.5 rounded-full border-[1.5px] border-input/80 shadow-none"
           onClick={(event) => event.stopPropagation()}
           onCheckedChange={(checked) => onToggle(task, checked === true)}
@@ -101,7 +102,12 @@ export function TaskRow({ task, selected, onSelect, onToggle }: TaskRowProps) {
           )}
 
           <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <span className={cn('size-1.5 shrink-0 rounded-full', priority.dotClass)} />
+            <Flag
+              aria-hidden="true"
+              className="size-3 shrink-0"
+              style={{ color: priority.color, fill: priority.color }}
+              strokeWidth={2.4}
+            />
             <span className={completed ? undefined : priority.textClass}>{tText(priority.label)}</span>
             {project !== null && (
               <>

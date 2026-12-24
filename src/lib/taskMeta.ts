@@ -3,14 +3,26 @@
  */
 import type { TaskPriority, TaskStatus } from '@/domain/task'
 
-/** 优先级展示配置。 */
+/** 优先级展示配置（颜色与 Tiny-Todo 的 PRIORITY_COLORS 对齐：低=蓝、中=橙、高=红）。 */
 export const PRIORITY_META: Record<
   TaskPriority,
-  { label: string; dotClass: string; textClass: string }
+  { label: string; textClass: string; color: string }
 > = {
-  high: { label: '高优先级', dotClass: 'bg-destructive', textClass: 'text-destructive' },
-  medium: { label: '中优先级', dotClass: 'bg-amber-500', textClass: 'text-amber-600' },
-  low: { label: '低优先级', dotClass: 'bg-muted-foreground/45', textClass: 'text-muted-foreground' },
+  high: {
+    label: '高优先级',
+    textClass: 'text-[#ff453a]',
+    color: '#ff453a',
+  },
+  medium: {
+    label: '中优先级',
+    textClass: 'text-[#ff9f0a]',
+    color: '#ff9f0a',
+  },
+  low: {
+    label: '低优先级',
+    textClass: 'text-[#0a84ff]',
+    color: '#0a84ff',
+  },
 }
 
 /** 状态展示配置（与看板三列一致）。 */

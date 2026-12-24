@@ -160,6 +160,7 @@ function KanbanCard({
                 ? t('取消完成 {{title}}', { title: task.title })
                 : t('完成 {{title}}', { title: task.title })
             }
+            style={!done ? { borderColor: priority.color } : undefined}
             className="mt-0.5 size-4 shrink-0 rounded-full border-[1.5px] border-input/80 shadow-none"
             onClick={(event) => event.stopPropagation()}
             onCheckedChange={(checked) => onToggle(task, checked === true)}
@@ -175,16 +176,9 @@ function KanbanCard({
               )}
               <Flag
                 aria-label={tText(priority.label)}
-                className={cn(
-                  'mt-0.75 size-3 shrink-0',
-                  task.priority === 'high'
-                    ? 'text-destructive'
-                    : task.priority === 'medium'
-                      ? 'text-amber-500'
-                      : 'text-muted-foreground/45',
-                )}
+                className="mt-0.75 size-3 shrink-0"
+                style={{ color: priority.color, fill: priority.color }}
                 strokeWidth={2.4}
-                fill="currentColor"
               />
               <p
                 className={cn(
