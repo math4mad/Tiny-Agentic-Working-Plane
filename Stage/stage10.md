@@ -128,4 +128,25 @@
 
 浏览器实测：Board 顶部不再有长栏；在待办列输入「内联添加验证 明天」回车后，卡片出现在待办列且日期为明天，输入框自动清空；测试任务已删除。
 
+---
+
+## 第四轮调整：看板任务操作与样式对齐 Tiny-Todo
+
+对应任务 `workingplane://workspace/workspace-local/task/05e25829cb14f78698613b2d9a5e29e2`（Board 中 Task 操作和样式参照本机 tiny-todo）。
+
+参照 [Tiny-Todo 的 KanbanBoard](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Todo/src/components/KanbanBoard.tsx) 与 [TaskRow](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Todo/src/components/TaskRow.tsx)：
+
+- **拖拽换列**：卡片 `draggable`，列容器监听 `dragover / dragleave / drop`，拖拽中的卡片降为 45% 透明度，悬停列高亮；落列即更新任务状态。
+- **卡片完成勾选**：卡片左侧圆形 checkbox，勾选进入已完成列，取消勾选回到待办；完成态标题灰化并加删除线。
+- **优先级旗帜**：用 Tiny-Todo 的 Flag 图标替代圆点，高 / 中 / 低分别用红、琥珀、灰。
+- **日期 chip**：`CalendarDays` + 日期，逾期时使用危险色背景。
+- **菜单按钮**：默认隐藏，hover / 键盘聚焦时出现；菜单新增「标记完成 / 取消完成」，保留移动列与复制 Markdown 链接。
+- **列样式**：`292px` 宽、`rounded-2xl`、细描边、`bg-muted/30`、列间距 `gap-4`；列内卡片间距 8px，空状态居中。
+- **卡片样式**：`rounded-xl` + 细描边，hover 才出现阴影；标题最多三行；标签带 emoji。
+
+未照搬：Tiny-Todo 的跨列 plus 创建（本项目仍只在待办列内联添加，遵循上一轮要求）、doing 列内的「待评审」分区、motion 进场动画。
+
+浏览器实测：勾选卡片后任务移入已完成并显示删除线，取消后回到待办；用拖拽从进行中拖到待办，列计数同步变化；测试后已把任务恢复到原来的「进行中」状态。
+
+
 

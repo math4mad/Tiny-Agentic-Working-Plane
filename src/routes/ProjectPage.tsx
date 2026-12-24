@@ -1,10 +1,10 @@
 /**
  * 项目主页：摘要指标 + 页签（总览 / TimeLine / Stage / Git Tree / Research）。
  */
-import { useState, type FormEvent } from 'react'
+import { useState, type DragEvent, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import * as E from 'fp-ts/Either'
-import { ArrowLeft, Link2, MoreHorizontal, Plus } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Flag, Link2, MoreHorizontal, Plus } from 'lucide-react'
 import { TaskDetail } from '@/components/TaskDetail'
 import {
   GitTreePanel,
@@ -15,6 +15,7 @@ import {
 } from '@/components/project/ProjectPanels'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +26,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { formatDueDate } from '@/domain/date'
 import { parseQuickAdd } from '@/domain/quickAdd'
+import { tagMeta } from '@/domain/tags'
 import { isOverdue, type Task, type TaskStatus } from '@/domain/task'
 import { validateTaskDraft } from '@/domain/validation'
 import { groupTasksByStatus, summarizeProject, tasksForProject } from '@/domain/workspace'
@@ -65,24 +67,36 @@ function toTabId(raw: string | undefined): TabId {
   return TABS.some((tab) => tab.id === raw) ? (raw as TabId) : 'overview'
 }
 
-/** 看板卡片。 */
+/** 看板卡片：勾选完成、右键菜单、拖拽换列，视觉参照 Tiny-Todo 的任务行。 */
 function KanbanCard({
   task,
+  dragging,
   onOpen,
   onMove,
+  onToggle,
+  onDragStart,
+  onDragEnd,
 }: {
   task: Task
+  dragging: boolean
   onOpen: (id: string) => void
   onMove: (task: Task, status: TaskStatus) => void
+  onToggle: (task: Task, completed: boolean) => void
+  onDragStart: (task: Task, event: DragEvent<HTMLDivElement>) => void
+  onDragEnd: () => void
 }) {
   const priority = PRIORITY_META[task.priority]
   const overdue = isOverdue(task)
+  const done = task.status === 'completed'
   const workspaceId = useAppSelector(selectWorkspaceId)
 
   return (
     <div
       role="button"
       tabIndex={0}
+      draggable
+      onDragStart={(event) => onDragStart(task, event)}
+      onDragEnd={onDragEnd}
       onClick={() => onOpen(task.id)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -90,62 +104,105 @@ function KanbanCard({
           onOpen(task.id)
         }
       }}
-      className="cursor-default rounded-lg border border-border/70 bg-card p-2.5 transition-all hover:border-border hover:shadow-sm focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+      className={cn(
+        'group/card flex cursor-grab items-start gap-2 rounded-xl border border-border/70 bg-card p-2.5 transition-all active:cursor-grabbing hover:border-border hover:shadow-sm focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none',
+        dragging && 'opacity-45',
+      )}
     >
-      <div className="flex items-start gap-2">
-        <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', priority.dotClass)} />
-        <p className="min-w-0 flex-1 text-[13.5px] leading-5">{task.title}</p>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`移动 ${task.title}`}
-              className="-mt-1 -mr-1 size-6 text-muted-foreground"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <MoreHorizontal className="size-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-36">
-            <DropdownMenuLabel>移动到</DropdownMenuLabel>
-            {COLUMNS.map((column) => (
-              <DropdownMenuItem
-                key={column.status}
-                disabled={column.status === task.status}
-                onSelect={() => onMove(task, column.status)}
-              >
-                {column.label}
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuItem
-              onSelect={() => {
-                void copyToClipboard(taskMarkdownLink(task, workspaceId))
-              }}
-            >
-              <Link2 className="mr-1.5 size-3.5" />
-              复制 Markdown 链接
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      <Checkbox
+        checked={done}
+        aria-label={done ? `取消完成 ${task.title}` : `完成 ${task.title}`}
+        className="mt-0.5 size-4 shrink-0 rounded-full border-[1.5px] border-input/80 shadow-none"
+        onClick={(event) => event.stopPropagation()}
+        onCheckedChange={(checked) => onToggle(task, checked === true)}
+      />
 
-      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-3.5 text-[10.5px] text-muted-foreground">
-        <span className={priority.textClass}>{priority.label}</span>
-        {task.dueDate !== null && (
-          <span className={overdue ? 'text-flag' : undefined}>
-            · {formatDueDate(task.dueDate)}
-          </span>
-        )}
-        {task.tags.slice(0, 2).map((tag) => (
-          <Badge
-            key={tag}
-            variant="outline"
-            className="h-4.25 rounded-md border-border/80 px-1.5 text-[10px] font-normal text-muted-foreground"
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start gap-1">
+          <Flag
+            aria-label={priority.label}
+            className={cn(
+              'mt-0.75 size-3 shrink-0',
+              task.priority === 'high'
+                ? 'text-destructive'
+                : task.priority === 'medium'
+                  ? 'text-amber-500'
+                  : 'text-muted-foreground/45',
+            )}
+            strokeWidth={2.4}
+            fill="currentColor"
+          />
+          <p
+            className={cn(
+              'line-clamp-3 min-w-0 flex-1 text-[13px] leading-5',
+              done && 'text-muted-foreground line-through decoration-1',
+            )}
           >
-            {tag}
-          </Badge>
-        ))}
+            {task.title}
+          </p>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`移动 ${task.title}`}
+                className="-mt-1 -mr-1 size-6 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <MoreHorizontal className="size-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem onSelect={() => onToggle(task, !done)}>
+                {done ? '取消完成' : '标记完成'}
+              </DropdownMenuItem>
+              <DropdownMenuLabel>移动到</DropdownMenuLabel>
+              {COLUMNS.map((column) => (
+                <DropdownMenuItem
+                  key={column.status}
+                  disabled={column.status === task.status}
+                  onSelect={() => onMove(task, column.status)}
+                >
+                  {column.label}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem
+                onSelect={() => {
+                  void copyToClipboard(taskMarkdownLink(task, workspaceId))
+                }}
+              >
+                <Link2 className="mr-1.5 size-3.5" />
+                复制 Markdown 链接
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-4 text-[10.5px] text-muted-foreground">
+          {task.dueDate !== null && (
+            <span
+              className={cn(
+                'inline-flex items-center gap-0.5 rounded px-1 py-px',
+                overdue ? 'bg-destructive/8 text-destructive' : 'bg-muted/60',
+              )}
+            >
+              <CalendarDays className="size-3" />
+              {formatDueDate(task.dueDate)}
+            </span>
+          )}
+          {task.tags.slice(0, 2).map((tag) => {
+            const meta = tagMeta(tag)
+            return (
+              <Badge
+                key={tag}
+                variant="outline"
+                className="h-4.25 rounded-md border-border/80 px-1.5 text-[10px] font-normal text-muted-foreground"
+              >
+                {meta !== null ? `${meta.emoji} ${tag}` : tag}
+              </Badge>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
@@ -257,6 +314,8 @@ export function ProjectPage() {
   const project = useAppSelector(selectProjectById(projectId))
   const area = useAppSelector(selectAreaById(project?.areaId ?? null))
   const tasks = useAppSelector(selectAllTasks)
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+  const [overStatus, setOverStatus] = useState<TaskStatus | null>(null)
 
   if (!project) {
     return (
@@ -303,6 +362,36 @@ export function ProjectPage() {
 
   const moveTask = (task: Task, status: TaskStatus): void => {
     dispatch(todoActions.updateRequested({ id: task.id, patch: { status } }))
+  }
+
+  const toggleTask = (task: Task, completed: boolean): void => {
+    dispatch(
+      todoActions.updateRequested({
+        id: task.id,
+        patch: { status: completed ? 'completed' : 'open' },
+      }),
+    )
+  }
+
+  const startDrag = (task: Task, event: DragEvent<HTMLDivElement>): void => {
+    event.dataTransfer.setData('text/task-id', task.id)
+    event.dataTransfer.effectAllowed = 'copyMove'
+    setDraggingId(task.id)
+  }
+
+  const endDrag = (): void => {
+    setDraggingId(null)
+    setOverStatus(null)
+  }
+
+  const dropOnColumn = (status: TaskStatus, event: DragEvent<HTMLDivElement>): void => {
+    event.preventDefault()
+    const id = event.dataTransfer.getData('text/task-id') || draggingId
+    setDraggingId(null)
+    setOverStatus(null)
+    if (id === null || id.length === 0) return
+    const dragged = tasks.find((task) => task.id === id)
+    if (dragged !== undefined && dragged.status !== status) moveTask(dragged, status)
   }
 
   return (
@@ -391,14 +480,27 @@ export function ProjectPage() {
           <ResearchPanel />
         ) : (
           <>
-            <section className="mt-1 min-h-0 flex-1 overflow-x-auto px-4 pb-4">
-              <div className="flex h-full gap-3">
+            <section className="mt-1 min-h-0 flex-1 overflow-x-auto px-5 pb-4">
+              <div className="flex h-full gap-4">
                 {COLUMNS.map((column) => (
                   <div
                     key={column.status}
-                    className="flex w-72 shrink-0 flex-col rounded-xl bg-muted/40 p-2"
+                    onDragOver={(event) => {
+                      event.preventDefault()
+                      setOverStatus(column.status)
+                    }}
+                    onDragLeave={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+                        setOverStatus(null)
+                      }
+                    }}
+                    onDrop={(event) => dropOnColumn(column.status, event)}
+                    className={cn(
+                      'flex w-73 shrink-0 flex-col rounded-2xl border border-border/60 bg-muted/30 p-1.5 transition-colors',
+                      overStatus === column.status && 'border-primary/40 bg-primary/5',
+                    )}
                   >
-                    <div className="flex items-center gap-2 px-1.5 py-1.5">
+                    <div className="flex items-center gap-2 px-2 py-1.5">
                       <span
                         className={cn('size-1.5 rounded-full', STATUS_META[column.status].dotClass)}
                       />
@@ -409,13 +511,24 @@ export function ProjectPage() {
                         {groups[column.status].length}
                       </span>
                     </div>
-                    <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
+                    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-0.5 pb-2">
                       {column.status === 'open' && <ColumnAdd projectId={projectId} />}
                       {groups[column.status].map((task) => (
-                        <KanbanCard key={task.id} task={task} onOpen={openTask} onMove={moveTask} />
+                        <KanbanCard
+                          key={task.id}
+                          task={task}
+                          dragging={draggingId === task.id}
+                          onOpen={openTask}
+                          onMove={moveTask}
+                          onToggle={toggleTask}
+                          onDragStart={startDrag}
+                          onDragEnd={endDrag}
+                        />
                       ))}
                       {groups[column.status].length === 0 && (
-                        <p className="px-1.5 py-3 text-[11px] text-muted-foreground/50">暂无任务</p>
+                        <p className="px-1.5 py-6 text-center text-[11px] text-muted-foreground/50">
+                          暂无任务
+                        </p>
                       )}
                     </div>
                   </div>
