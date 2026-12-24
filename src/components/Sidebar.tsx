@@ -171,7 +171,9 @@ export function Sidebar() {
 
   return (
     <aside className="flex w-59 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
-      <div className="flex items-center gap-2.5 px-4 pt-4 pb-3">
+      {/* 无边框桌面窗口：顶部留出 44px 拖拽区，避开左上角红绿灯按钮。 */}
+      <div data-tiny-drag className="h-11 shrink-0" />
+      <div data-tiny-drag className="flex items-center gap-2.5 px-4 pt-0.5 pb-3">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
           <CheckCircle2 className="size-4.5" strokeWidth={2.4} />
         </div>

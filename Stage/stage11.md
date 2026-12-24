@@ -134,3 +134,13 @@
 
 - [ProjectPage.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/routes/ProjectPage.tsx)：把原先分离的「返回今天」「标题 + 副标题」「指标」「标签」四块合并为两行——第一行依次为返回按钮、进度环、项目名、区域 / 描述与任务总数；第二行横向排列指标与标签徽标（带竖线分隔）；顶部内边距 `pt-6` 收紧为 `pt-3`、指标字号 15px 改为 13.5px、页签高度 `h-9` 改为 `h-8`，为下方内容释放约两行高度。
 - 验证：`pnpm typecheck`、`pnpm build` 通过；浏览器预览确认标题区收敛为两行，无运行时报错。
+
+---
+
+## 后续调整：侧栏左上角图标避让窗口控制按钮
+
+对应任务 `workingplane://workspace/workspace-local/task/6473b670956b3f96ed08782407881d9e`（左上角图标位置调整）。
+
+- 无边框桌面窗口的红绿灯按钮位于左上角 (18, 18)，原侧栏品牌区 `pt-4` 与按钮重叠。
+- [Sidebar.tsx](file:///Users/mac/Programming/TinyJS/Tiny-Todo-Projects/Tiny-Agentic-Working-Plane/src/components/Sidebar.tsx)：参照 Tiny-Todo，在侧栏顶部加 `h-11`（44px）`data-tiny-drag` 拖拽留白区，品牌行加 `data-tiny-drag` 且顶部内边距收紧为 `pt-0.5`，图标与标题整体下移避开窗口按钮。
+- 验证：`pnpm typecheck`、`pnpm build` 通过。
